@@ -3,7 +3,7 @@
   "mission": "Mission 14 (Web3 Native and DeFi) — Track 01 (Miners / Providers)",
   "intent": "FX_NOW_EUR",
   "miner_slug": "mkm-defillama-tvl-intel",
-  "generated_at": "2026-12-29T07:00:55.002Z",
+  "generated_at": "2026-12-29T09:56:35.011Z",
   "runtime": {
     "node": "v26.7.0",
     "platform": "win32",
@@ -440,43 +440,43 @@
     "http_status": 200,
     "body": {
       "miner": {
-        "RegistrationID": 7651,
+        "RegistrationID": 7657,
         "MinerAddress": "0xd109a7b307ded97b302a7db280c21ebac5c0c008",
         "YamlURL": "https://raw.githubusercontent.com/mukarram5885-bit/mkm-defillama-tvl-miner/main/miner.yaml",
-        "YamlHash": "571c0142692a02b53f6f2fb018fc8f14e7387addc7fa4be1922f9afa054ac53b",
-        "YamlRaw": "",
+        "YamlHash": "f21af1ed64ffa406b9d70780692a7b78caca1287b5c324861976a3d1dde69a7c",
+        "YamlRaw": "version: \"1\"\nkind: miner\nslug: mkm-defillama-tvl-intel\nprotocol: generic\nname: \"MKM ECB Foreign Exchange Oracle\"\ndescription: \"Deterministic live USD/EUR mid-market exchange rate from the European Central Bank daily reference series via the keyless Frankfurter public API: returns a tiny JSON object with amount, base, date and rates.EUR (EUR per 1 USD), read directly into the FX_NOW_EUR scored rate.\"\nbase_url: https://api.frankfurter.app\n\nauth:\n  type: none\n\nrate_limit_per_sec: 10\ncache_ttl_sec: 30\ncircuit_threshold: 5\ncircuit_cooldown_seconds: 30\n\nendpoints:\n  - path: /latest\n    external_path: /latest\n    method: GET\n    description: >-\n      Latest European Central Bank reference mid-market foreign-exchange rate\n      from Frankfurter. Always call with query parameters from=USD and to=EUR\n      to get how many euros one US dollar buys. The response is a small JSON\n      object with amount (1.0), base (\"USD\"), date (ECB reference date in\n      YYYY-MM-DD format) and rates containing EUR (the number of EUR per 1 USD).\n      Do not invert the rate. Unsupported currency codes return HTTP 404.\n    intents:\n      - FX_NOW_EUR\n    params:\n      query:\n        required:\n          - name: from\n            type: string\n            intents: [\"*\"]\n            description: >-\n              Base currency ISO 4217 code: the currency being converted from.\n              Always USD for FX_NOW_EUR.\n          - name: to\n            type: string\n            intents: [\"*\"]\n            description: >-\n              Quote currency ISO 4217 code: the currency being converted into.\n              Always EUR for FX_NOW_EUR.\n\ninput_schema:\n  type: object\n  required: [\"from\", \"to\"]\n  properties:\n    from:\n      type: string\n      description: Base currency ISO 4217 code; always USD for FX_NOW_EUR.\n    to:\n      type: string\n      description: Quote currency ISO 4217 code; always EUR for FX_NOW_EUR.\n\noutput_schema:\n  type: object\n  properties:\n    amount:\n      type: number\n      description: Always 1.0 for /latest.\n    base:\n      type: string\n      description: Echo of the base currency code (USD).\n    date:\n      type: string\n      description: ECB reference date in YYYY-MM-DD format.\n    rates:\n      type: object\n      description: Map of quote currency code to rate per 1 unit of base.\n      properties:\n        EUR:\n          type: number\n          description: Current USD/EUR mid-market rate (EUR per 1 USD).\n\nintent_mapping:\n  FX_NOW_EUR:\n    endpoint: /latest\n    input:\n      from: { from: const, value: USD }\n      to: { from: const, value: EUR }\n    output:\n      rate:\n        path: \"rates.EUR\"\n        unit: \"EUR per USD\"\n        how: >-\n          Read rates.EUR from the JSON object: the number of euros one US\n          dollar buys at the latest ECB reference rate. Report it unrounded in\n          EUR per USD; do not invert it.\n\nsemantics:\n  supported_intents:\n    - FX_NOW_EUR\n",
         "Slug": "mkm-defillama-tvl-intel",
-        "ActivationStatus": "rejected",
-        "IntentID": "0454bf6a14e7970803cf770374a779245019636ae69784d1b3ade35489d0f831",
+        "ActivationStatus": "pending",
+        "IntentID": "e6078645c177e782b7107fffb1d010ec58edc6843167d5c856e0a74a70772a84",
         "FeeAddress": "0xd109a7b307ded97b302a7db280c21ebac5c0c008",
         "MinPriceUsdc": 10000,
         "SupportedIntents": [
-          "TVL_LOOKUP_GENERAL"
+          "FX_NOW_EUR"
         ],
-        "RejectionReason": "failed validation for TVL_LOOKUP_GENERAL: no answer to 3 of 5 questions; at most 2 allowed. This will NOT be retried: fix the miner and re-submit the registration with updateMiner().",
+        "RejectionReason": null,
         "Warnings": null,
         "FetchAttempts": 0,
-        "RegisteredAt": "2026-12-29T04:30:40.735627Z",
-        "UpdatedAt": "2026-12-29T06:15:09.157131Z"
+        "RegisteredAt": "2026-12-29T08:01:46.637042Z",
+        "UpdatedAt": "2026-12-29T08:01:46.637042Z"
       }
     },
     "expected": {
       "http_status": 200,
-      "registration_id": 7651,
+      "registration_id": 7657,
       "slug": "mkm-defillama-tvl-intel",
       "miner_address": "0xd109a7b307ded97b302a7db280c21ebac5c0c008"
     },
     "observed": {
-      "registration_id": 7651,
+      "registration_id": 7657,
       "slug": "mkm-defillama-tvl-intel",
       "miner_address": "0xd109a7b307ded97b302a7db280c21ebac5c0c008",
-      "activation_status": "rejected",
-      "yaml_hash": "571c0142692a02b53f6f2fb018fc8f14e7387addc7fa4be1922f9afa054ac53b"
+      "activation_status": "pending",
+      "yaml_hash": "f21af1ed64ffa406b9d70780692a7b78caca1287b5c324861976a3d1dde69a7c"
     },
     "registered": true,
-    "latency_ms": 1674.533,
+    "latency_ms": 1228.093,
     "attempts": 1,
-    "checked_at": "2026-12-29T07:00:52.323Z"
+    "checked_at": "2026-12-29T09:56:31.543Z"
   },
   "onchain_canonical_intent": {
     "intent": "FX_NOW_EUR",
@@ -485,13 +485,13 @@
     "function": "isCanonicalIntent(string)",
     "selector": "0xeb807a07",
     "calldata": "0xeb807a070000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000a46585f4e4f575f45555200000000000000000000000000000000000000000000",
-    "block_number": 12435088,
+    "block_number": 12435910,
     "raw_result": "0x0000000000000000000000000000000000000000000000000000000000000001",
     "is_canonical": true,
     "expected": true,
     "ok": true,
-    "rpc_latency_ms": 1923.938,
-    "checked_at": "2026-12-29T07:00:52.672Z"
+    "rpc_latency_ms": 1189.666,
+    "checked_at": "2026-12-29T09:56:31.557Z"
   },
   "intent_contract": {
     "url": "https://devnode.telegraphprotocol.com/engine/v1/intents/FX_NOW_EUR",
@@ -519,8 +519,8 @@
       "rate_is_scored_number_output": true
     },
     "ok": true,
-    "latency_ms": 2229.997,
-    "checked_at": "2026-12-29T07:00:52.984Z"
+    "latency_ms": 1757.461,
+    "checked_at": "2026-12-29T09:56:32.124Z"
   },
   "upstream_live_test": {
     "evidence_file": "evidence/upstream_live_test.json",
@@ -534,27 +534,27 @@
       "latency_ms": {
         "all_cases": {
           "count": 3,
-          "min_ms": 326.3,
-          "max_ms": 1322.69,
-          "mean_ms": 671.37,
-          "median_ms": 365.12,
-          "p95_ms": 1322.69
+          "min_ms": 300.01,
+          "max_ms": 1449.57,
+          "mean_ms": 958.39,
+          "median_ms": 1125.61,
+          "p95_ms": 1449.57
         },
         "positive_cases": {
           "count": 2,
-          "min_ms": 326.3,
-          "max_ms": 1322.69,
-          "mean_ms": 824.5,
-          "median_ms": 326.3,
-          "p95_ms": 1322.69
+          "min_ms": 1125.61,
+          "max_ms": 1449.57,
+          "mean_ms": 1287.59,
+          "median_ms": 1125.61,
+          "p95_ms": 1449.57
         },
         "negative_cases": {
           "count": 1,
-          "min_ms": 365.12,
-          "max_ms": 365.12,
-          "mean_ms": 365.12,
-          "median_ms": 365.12,
-          "p95_ms": 365.12
+          "min_ms": 300.01,
+          "max_ms": 300.01,
+          "mean_ms": 300.01,
+          "median_ms": 300.01,
+          "p95_ms": 300.01
         }
       }
     }

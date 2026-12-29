@@ -4,7 +4,7 @@
   "intent": "FX_NOW_EUR",
   "miner_slug": "mkm-defillama-tvl-intel",
   "miner_yaml_sha256": "0xf21af1ed64ffa406b9d70780692a7b78caca1287b5c324861976a3d1dde69a7c",
-  "generated_at": "2026-12-29T07:00:55.001Z",
+  "generated_at": "2026-12-29T09:56:35.007Z",
   "runtime": {
     "node": "v26.7.0",
     "platform": "win32",
@@ -47,27 +47,27 @@
     "latency_ms": {
       "all_cases": {
         "count": 3,
-        "min_ms": 326.3,
-        "max_ms": 1322.69,
-        "mean_ms": 671.37,
-        "median_ms": 365.12,
-        "p95_ms": 1322.69
+        "min_ms": 300.01,
+        "max_ms": 1449.57,
+        "mean_ms": 958.39,
+        "median_ms": 1125.61,
+        "p95_ms": 1449.57
       },
       "positive_cases": {
         "count": 2,
-        "min_ms": 326.3,
-        "max_ms": 1322.69,
-        "mean_ms": 824.5,
-        "median_ms": 326.3,
-        "p95_ms": 1322.69
+        "min_ms": 1125.61,
+        "max_ms": 1449.57,
+        "mean_ms": 1287.59,
+        "median_ms": 1125.61,
+        "p95_ms": 1449.57
       },
       "negative_cases": {
         "count": 1,
-        "min_ms": 365.12,
-        "max_ms": 365.12,
-        "mean_ms": 365.12,
-        "median_ms": 365.12,
-        "p95_ms": 365.12
+        "min_ms": 300.01,
+        "max_ms": 300.01,
+        "mean_ms": 300.01,
+        "median_ms": 300.01,
+        "p95_ms": 300.01
       }
     }
   },
@@ -80,18 +80,18 @@
         "to": "EUR"
       },
       "url": "https://api.frankfurter.app/latest?from=USD&to=EUR",
-      "started_at": "2026-12-29T07:00:52.985Z",
+      "started_at": "2026-12-29T09:56:32.127Z",
       "expected_http_status": [
         200
       ],
       "http_status": 200,
       "status_text": "",
-      "latency_ms": 1322.694,
+      "latency_ms": 1449.572,
       "raw_body": "{\"amount\":1.0,\"base\":\"USD\",\"date\":\"2026-12-28\",\"rates\":{\"EUR\":0.93659}}",
       "raw_body_truncated": false,
       "response_bytes": 71,
       "content_type": "application/json; charset=utf-8",
-      "upstream_date": "Tue, 29 Dec 2026 07:00:55 GMT",
+      "upstream_date": "Tue, 29 Dec 2026 09:56:34 GMT",
       "ok": true,
       "base": "USD",
       "date": "2026-12-28",
@@ -106,18 +106,18 @@
         "to": "EUR"
       },
       "url": "https://api.frankfurter.app/latest?from=USD&to=EUR",
-      "started_at": "2026-12-29T07:00:54.309Z",
+      "started_at": "2026-12-29T09:56:33.578Z",
       "expected_http_status": [
         200
       ],
       "http_status": 200,
       "status_text": "",
-      "latency_ms": 326.302,
+      "latency_ms": 1125.606,
       "raw_body": "{\"amount\":1.0,\"base\":\"USD\",\"date\":\"2026-12-28\",\"rates\":{\"EUR\":0.93659}}",
       "raw_body_truncated": false,
       "response_bytes": 71,
       "content_type": "application/json; charset=utf-8",
-      "upstream_date": "Tue, 29 Dec 2026 07:00:55 GMT",
+      "upstream_date": "Tue, 29 Dec 2026 09:56:35 GMT",
       "ok": true,
       "base": "USD",
       "date": "2026-12-28",
@@ -132,18 +132,18 @@
         "to": "ZZZ"
       },
       "url": "https://api.frankfurter.app/latest?from=USD&to=ZZZ",
-      "started_at": "2026-12-29T07:00:54.635Z",
+      "started_at": "2026-12-29T09:56:34.705Z",
       "expected_http_status": [
         404
       ],
       "http_status": 404,
       "status_text": "",
-      "latency_ms": 365.116,
+      "latency_ms": 300.005,
       "raw_body": "{\"message\":\"not found\"}",
       "raw_body_truncated": false,
       "response_bytes": 23,
       "content_type": "application/json; charset=utf-8",
-      "upstream_date": "Tue, 29 Dec 2026 07:00:56 GMT",
+      "upstream_date": "Tue, 29 Dec 2026 09:56:36 GMT",
       "ok": true,
       "base": null,
       "date": null,

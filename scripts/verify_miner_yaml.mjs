@@ -11,7 +11,7 @@
  *      declares top-level input_schema and output_schema.
  *   2. Asserts the exact Mission 14 profile (identity, operational settings,
  *      endpoint contract, top-level JSON Schemas, intent_mapping, semantics).
- *   3. Confirms the slug is registered to miner 7651 on the devnode.
+ *   3. Confirms the slug is registered to miner 7657 on the devnode.
  *   4. Calls isCanonicalIntent("FX_NOW_EUR") on the Sepolia Diamond.
  *   5. Confirms the live intent contract (required input `currency`, scored
  *      output `rate` in EUR per USD).
@@ -41,7 +41,7 @@ const REPORT_EVIDENCE_PATH = join(EVIDENCE_DIR, 'verification_report.json');
 
 const CONFIG = {
   slug: 'mkm-defillama-tvl-intel',
-  registrationId: 7651,
+  registrationId: 7657,
   minerAddress: '0xd109a7b307ded97b302a7db280c21ebac5c0c008',
   name: 'MKM ECB Foreign Exchange Oracle',
   description:
@@ -910,7 +910,7 @@ async function fetchWithRetry(url, options = {}, attempts = 3) {
 }
 
 // ---------------------------------------------------------------------------
-// Live check: slug is registered to miner 7651 on the devnode
+// Live check: slug is registered to miner 7657 on the devnode
 // ---------------------------------------------------------------------------
 
 async function checkSlugRegistration() {

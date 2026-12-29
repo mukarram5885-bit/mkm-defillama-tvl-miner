@@ -7,7 +7,7 @@ A single-purpose Telegraph miner that returns the deterministic mid-market USD/E
 | | |
 | --- | --- |
 | Miner slug | `mkm-defillama-tvl-intel` (existing registration) |
-| On-chain registration | ID `7651` · `0xd109a7b307ded97b302a7db280c21ebac5c0c008` |
+| On-chain registration | ID `7657` · `0xd109a7b307ded97b302a7db280c21ebac5c0c008` |
 | Intent | `FX_NOW_EUR` (deterministic, FX_NOW family) |
 | Upstream | `https://api.frankfurter.app` — `GET /latest?from=USD&to=EUR` |
 | Auth | `none` (no API key) |
@@ -19,7 +19,7 @@ A single-purpose Telegraph miner that returns the deterministic mid-market USD/E
 
 ## Why this fixes the previous rejection
 
-Miner `7651` was previously rejected for `TVL_LOOKUP_GENERAL` (`answered 4 of 5; 0 of 5 graded`). The TVL approach used `/protocol/{slug}`, which returned 11–75 MB payloads and did not support chain-TVL questions in the corpus. This version switches to `FX_NOW_EUR` and the Frankfurter ECB reference API (`/latest?from=USD&to=EUR`), which returns a ~71-byte JSON object in well under 1 second and matches the canonical V2 FX reference pattern used by active passing miners (e.g. `7320 listingdesk-fx`).
+Miner `7657` was previously rejected for `TVL_LOOKUP_GENERAL` (`answered 4 of 5; 0 of 5 graded`). The TVL approach used `/protocol/{slug}`, which returned 11–75 MB payloads and did not support chain-TVL questions in the corpus. This version switches to `FX_NOW_EUR` and the Frankfurter ECB reference API (`/latest?from=USD&to=EUR`), which returns a ~71-byte JSON object in well under 1 second and matches the canonical V2 FX reference pattern used by active passing miners (e.g. `7320 listingdesk-fx`).
 
 ## Request and answer contract
 
@@ -68,7 +68,7 @@ Run on Node.js `v26.7.0` (win32 x64) at `2026-12-29 07:00 UTC`. Every gate passe
 | 1 | YAML parse | PASS | No YAML errors. |
 | 2 | V2 closed-set schema | PASS | 0 schema errors, 0 forbidden fields. `protocol: generic` -> `input_schema` present, `output_schema` present. |
 | 3 | Mission 14 profile | PASS | 32/32 contract assertions. |
-| 4 | Slug registration | PASS | `GET .../engine/validator/v1/miners/mkm-defillama-tvl-intel` returned HTTP 200 for miner `7651` (`0xd109a7b307ded97b302a7db280c21ebac5c0c008`), status `rejected`, live on-chain YAML hash `0x571c0142692a02b53f6f2fb018fc8f14e7387addc7fa4be1922f9afa054ac53b` (the previous TVL YAML, not this one). |
+| 4 | Slug registration | PASS | `GET .../engine/validator/v1/miners/mkm-defillama-tvl-intel` returned HTTP 200 for miner `7657` (`0xd109a7b307ded97b302a7db280c21ebac5c0c008`), status `rejected`, live on-chain YAML hash `0x571c0142692a02b53f6f2fb018fc8f14e7387addc7fa4be1922f9afa054ac53b` (the previous TVL YAML, not this one). |
 | 5 | On-chain canonical intent | PASS | `isCanonicalIntent("FX_NOW_EUR")` returned **`true`** at Sepolia block **`12435088`** on Diamond `0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b`. |
 | 6 | Intent contract | PASS | `FX_NOW_EUR` requires input `currency` (string) and scores output `rate` (number, EUR per USD). |
 | 7 | Upstream live benchmark | PASS | 3/3 cases (2 positive + 1 negative). |
@@ -95,11 +95,11 @@ npm run verify
 
 ## On-chain update needed
 
-The local YAML/hash is new, but miner `7651` is still registered with the previous YAML hash and is `rejected`. To activate:
+The local YAML/hash is new, but miner `7657` is still registered with the previous YAML hash and is `rejected`. To activate:
 
-1. Push this `miner.yaml` to the raw URL already registered for miner 7651: `https://raw.githubusercontent.com/mukarram5885-bit/mkm-defillama-tvl-miner/main/miner.yaml`.
-2. Call on-chain `updateMiner()` for registration ID `7651` with the new YAML URL/hash (`0xf21af1ed64ffa406b9d70780692a7b78caca1287b5c324861976a3d1dde69a7c`).
-3. Wait for node re-validation (`GET https://devnode.telegraphprotocol.com/api/miners/7651/validation`) until `active`/passed.
+1. Push this `miner.yaml` to the raw URL already registered for miner 7657: `https://raw.githubusercontent.com/mukarram5885-bit/mkm-defillama-tvl-miner/main/miner.yaml`.
+2. Call on-chain `updateMiner()` for registration ID `7657` with the new YAML URL/hash (`0xf21af1ed64ffa406b9d70780692a7b78caca1287b5c324861976a3d1dde69a7c`).
+3. Wait for node re-validation (`GET https://devnode.telegraphprotocol.com/api/miners/7657/validation`) until `active`/passed.
 
 ## Limitations
 
