@@ -1,0 +1,17 @@
+{
+  "name": "mkm-defillama-tvl-intel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Telegraph Track 01 miner (Mission 14): deterministic DeFiLlama protocol TVL lookup for TVL_LOOKUP_GENERAL.",
+  "type": "module",
+  "engines": {
+    "node": ">=26.7.0"
+  },
+  "scripts": {
+    "verify": "node scripts/verify_miner_yaml.mjs"
+  },
+  "dependencies": {
+    "viem": "^2.58.15",
+    "yaml": "^2.9.1"
+  }
+}

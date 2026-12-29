@@ -1,0 +1,533 @@
+{
+  "schema": "mkm-defillama-tvl-intel/verification-report/v1",
+  "mission": "Mission 14 (Web3 Native and DeFi) — Track 01 (Miners / Providers)",
+  "intent": "TVL_LOOKUP_GENERAL",
+  "miner_slug": "mkm-defillama-tvl-intel",
+  "generated_at": "2026-12-29T04:07:36.172Z",
+  "runtime": {
+    "node": "v26.7.0",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "miner_yaml": {
+    "path": "miner.yaml",
+    "bytes": 3033,
+    "newline_style": "LF",
+    "sha256": "0x3546206f96abd76d20e2bc133900f573a025ca166dd282bb07beb47317822593",
+    "sha256_algorithm": "SHA-256",
+    "sha256_prefixed_with_0x": true
+  },
+  "schema_validation": {
+    "profile": "Telegraph Miner YAML V2 closed-set schema, per https://anjoman.ai/docs/miners/yaml-config (updated 2026-12-08), plus the Anjoman UI validator requirement that protocol: generic declares top-level input_schema and output_schema",
+    "yaml_parse_ok": true,
+    "yaml_errors": [],
+    "valid": true,
+    "forbidden_field_count": 0,
+    "forbidden_fields": [],
+    "errors": [],
+    "warnings": [],
+    "generic_schema_requirement": {
+      "rule": "protocol: generic requires top-level input_schema and output_schema (Anjoman UI validator)",
+      "enforced": true,
+      "protocol": "generic",
+      "applies": true,
+      "input_schema_present": true,
+      "output_schema_present": true,
+      "satisfied": true
+    }
+  },
+  "profile_checks": {
+    "passed": 33,
+    "failed": 0,
+    "all_passed": true,
+    "checks": [
+      {
+        "name": "top-level keys are exactly the 18 specified fields",
+        "ok": true,
+        "expected": [
+          "version",
+          "kind",
+          "slug",
+          "protocol",
+          "name",
+          "description",
+          "base_url",
+          "auth",
+          "rate_limit_per_sec",
+          "cache_ttl_sec",
+          "circuit_threshold",
+          "circuit_cooldown_seconds",
+          "limitations",
+          "endpoints",
+          "input_schema",
+          "output_schema",
+          "intent_mapping",
+          "semantics"
+        ],
+        "actual": [
+          "version",
+          "kind",
+          "slug",
+          "protocol",
+          "name",
+          "description",
+          "base_url",
+          "auth",
+          "rate_limit_per_sec",
+          "cache_ttl_sec",
+          "circuit_threshold",
+          "circuit_cooldown_seconds",
+          "limitations",
+          "endpoints",
+          "input_schema",
+          "output_schema",
+          "intent_mapping",
+          "semantics"
+        ]
+      },
+      {
+        "name": "version is the string \"1\"",
+        "ok": true,
+        "expected": "1",
+        "actual": "1"
+      },
+      {
+        "name": "kind is miner",
+        "ok": true,
+        "expected": "miner",
+        "actual": "miner"
+      },
+      {
+        "name": "slug is mkm-defillama-tvl-intel",
+        "ok": true,
+        "expected": "mkm-defillama-tvl-intel",
+        "actual": "mkm-defillama-tvl-intel"
+      },
+      {
+        "name": "protocol is generic",
+        "ok": true,
+        "expected": "generic",
+        "actual": "generic"
+      },
+      {
+        "name": "name matches the brief",
+        "ok": true,
+        "expected": "MKM DeFiLlama TVL Intelligence",
+        "actual": "MKM DeFiLlama TVL Intelligence"
+      },
+      {
+        "name": "description matches the brief",
+        "ok": true,
+        "expected": "Deterministic protocol Total Value Locked (TVL) in USD from DeFiLlama public API with rate-limit and cache guardrails.",
+        "actual": "Deterministic protocol Total Value Locked (TVL) in USD from DeFiLlama public API with rate-limit and cache guardrails."
+      },
+      {
+        "name": "base_url is https://api.llama.fi",
+        "ok": true,
+        "expected": "https://api.llama.fi",
+        "actual": "https://api.llama.fi"
+      },
+      {
+        "name": "auth is exactly { type: none }",
+        "ok": true,
+        "expected": {
+          "type": "none"
+        },
+        "actual": {
+          "type": "none"
+        }
+      },
+      {
+        "name": "rate_limit_per_sec is 2",
+        "ok": true,
+        "expected": 2,
+        "actual": 2
+      },
+      {
+        "name": "cache_ttl_sec is 30",
+        "ok": true,
+        "expected": 30,
+        "actual": 30
+      },
+      {
+        "name": "circuit_threshold is 5",
+        "ok": true,
+        "expected": 5,
+        "actual": 5
+      },
+      {
+        "name": "circuit_cooldown_seconds is 30",
+        "ok": true,
+        "expected": 30,
+        "actual": 30
+      },
+      {
+        "name": "limitations has exactly one entry",
+        "ok": true,
+        "expected": 1,
+        "actual": 1
+      },
+      {
+        "name": "limitation code is UPSTREAM_RATE_LIMIT with a non-empty message",
+        "ok": true,
+        "expected": {
+          "code": "UPSTREAM_RATE_LIMIT",
+          "message": "non-empty string"
+        },
+        "actual": {
+          "code": "UPSTREAM_RATE_LIMIT",
+          "message": "DeFiLlama public API allows at most 2 requests per second; upstream calls above this rate may be rejected."
+        }
+      },
+      {
+        "name": "limitation declares property=rate, value_num=2, window_seconds=1",
+        "ok": true,
+        "expected": {
+          "property": "rate",
+          "value_num": 2,
+          "window_seconds": 1
+        },
+        "actual": {
+          "property": "rate",
+          "value_num": 2,
+          "window_seconds": 1
+        }
+      },
+      {
+        "name": "endpoints has exactly one endpoint",
+        "ok": true,
+        "expected": 1,
+        "actual": 1
+      },
+      {
+        "name": "endpoint keys are exactly the six specified fields",
+        "ok": true,
+        "expected": [
+          "path",
+          "external_path",
+          "method",
+          "description",
+          "intents",
+          "params"
+        ],
+        "actual": [
+          "path",
+          "external_path",
+          "method",
+          "description",
+          "intents",
+          "params"
+        ]
+      },
+      {
+        "name": "endpoint path is /tvl",
+        "ok": true,
+        "expected": "/tvl",
+        "actual": "/tvl"
+      },
+      {
+        "name": "endpoint external_path is /tvl/{slug}",
+        "ok": true,
+        "expected": "/tvl/{slug}",
+        "actual": "/tvl/{slug}"
+      },
+      {
+        "name": "endpoint method is GET",
+        "ok": true,
+        "expected": "GET",
+        "actual": "GET"
+      },
+      {
+        "name": "endpoint intents is exactly [TVL_LOOKUP_GENERAL]",
+        "ok": true,
+        "expected": [
+          "TVL_LOOKUP_GENERAL"
+        ],
+        "actual": [
+          "TVL_LOOKUP_GENERAL"
+        ]
+      },
+      {
+        "name": "endpoint description is a clear non-empty string",
+        "ok": true,
+        "expected": ">= 80 chars",
+        "actual": "Current Total Value Locked (TVL) in USD for one DeFi protocol, read live from DeFiLlama. Pass the protocol's DeFiLlama slug as the required path parameter \"slug\" (for example aave, lido, uniswap, makerdao, eigenlayer, ethena, morpho, pendle, curve-dex). The upstream response body is a single plain number in USD (for example 14211447412.647852); report it unrounded as tvl_usd. Unknown protocol slugs return HTTP 400."
+      },
+      {
+        "name": "endpoint params declares only the path group",
+        "ok": true,
+        "expected": [
+          "path"
+        ],
+        "actual": [
+          "path"
+        ]
+      },
+      {
+        "name": "params.path.required has exactly one parameter named slug",
+        "ok": true,
+        "expected": {
+          "name": "slug"
+        },
+        "actual": {
+          "count": 1,
+          "name": "slug"
+        }
+      },
+      {
+        "name": "slug parameter is a described string serving all endpoint intents",
+        "ok": true,
+        "expected": {
+          "type": "string",
+          "intents": [
+            "*"
+          ],
+          "description": "non-empty string"
+        },
+        "actual": {
+          "type": "string",
+          "intents": [
+            "*"
+          ],
+          "description": "DeFiLlama protocol slug in lower case with hyphens, e.g. aave, lido, uniswap, makerdao, eigenlayer, ethena, morpho, pendle, curve-dex, compound, aave-v3. Pass the canonical slug, not the protocol's display name."
+        }
+      },
+      {
+        "name": "input_schema is a JSON Schema object with required [\"slug\"] and properties.slug type string",
+        "ok": true,
+        "expected": {
+          "type": "object",
+          "required": [
+            "slug"
+          ],
+          "properties": {
+            "slug": {
+              "type": "string",
+              "description": "non-empty string"
+            }
+          }
+        },
+        "actual": {
+          "type": "object",
+          "required": [
+            "slug"
+          ],
+          "properties": {
+            "slug": {
+              "type": "string",
+              "description": "DeFiLlama protocol slug in lower case with hyphens, e.g. aave, lido, uniswap, makerdao, eigenlayer, ethena, morpho, pendle, curve-dex, aave-v3."
+            }
+          }
+        }
+      },
+      {
+        "name": "output_schema is a JSON Schema object with required numeric tvl_usd",
+        "ok": true,
+        "expected": {
+          "type": "object",
+          "required": [
+            "tvl_usd"
+          ],
+          "properties": {
+            "tvl_usd": {
+              "type": "number",
+              "description": "non-empty string"
+            }
+          }
+        },
+        "actual": {
+          "type": "object",
+          "required": [
+            "tvl_usd"
+          ],
+          "properties": {
+            "tvl_usd": {
+              "type": "number",
+              "description": "Protocol Total Value Locked in USD as returned by DeFiLlama (the upstream body is a single plain number, exposed as tvl_usd), unrounded."
+            }
+          }
+        }
+      },
+      {
+        "name": "intent_mapping is keyed only by TVL_LOOKUP_GENERAL",
+        "ok": true,
+        "expected": [
+          "TVL_LOOKUP_GENERAL"
+        ],
+        "actual": [
+          "TVL_LOOKUP_GENERAL"
+        ]
+      },
+      {
+        "name": "intent_mapping endpoint is /tvl",
+        "ok": true,
+        "expected": "/tvl",
+        "actual": "/tvl"
+      },
+      {
+        "name": "intent_mapping input maps slug from protocol with guidance",
+        "ok": true,
+        "expected": {
+          "slug": {
+            "from": "protocol",
+            "how": "non-empty string"
+          }
+        },
+        "actual": {
+          "slug": {
+            "from": "protocol",
+            "how": "Convert the protocol name to its canonical DeFiLlama slug in lower case with hyphens: Aave -> aave, Lido -> lido, Uniswap -> uniswap, MakerDAO/Sky -> makerdao, EigenLayer -> eigenlayer, Ethena -> ethena, Morpho -> morpho, Pendle -> pendle, Curve -> curve-dex, Aave V3 -> aave-v3, Compound -> compound, Balancer -> balancer. Pass only the slug, with no spaces."
+          }
+        }
+      },
+      {
+        "name": "intent_mapping output maps tvl_usd from $ with guidance",
+        "ok": true,
+        "expected": {
+          "tvl_usd": {
+            "path": "$",
+            "how": "non-empty string"
+          }
+        },
+        "actual": {
+          "tvl_usd": {
+            "path": "$",
+            "how": "The whole response body is a single plain number: the protocol's current TVL in US dollars, exactly as returned. Report it unrounded as tvl_usd; do not divide by 1e9 or round to billions."
+          }
+        }
+      },
+      {
+        "name": "semantics is exactly { supported_intents: [TVL_LOOKUP_GENERAL] }",
+        "ok": true,
+        "expected": {
+          "supported_intents": [
+            "TVL_LOOKUP_GENERAL"
+          ]
+        },
+        "actual": {
+          "supported_intents": [
+            "TVL_LOOKUP_GENERAL"
+          ]
+        }
+      }
+    ]
+  },
+  "slug_availability": {
+    "url": "https://devnode.telegraphprotocol.com/engine/validator/v1/miners/mkm-defillama-tvl-intel",
+    "method": "GET",
+    "http_status": 404,
+    "body": {
+      "error": "miner not found"
+    },
+    "expected": {
+      "http_status": 404,
+      "body": {
+        "error": "miner not found"
+      }
+    },
+    "unused": true,
+    "latency_ms": 1018.087,
+    "attempts": 1,
+    "checked_at": "2026-12-29T04:07:29.635Z"
+  },
+  "onchain_canonical_intent": {
+    "intent": "TVL_LOOKUP_GENERAL",
+    "contract": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+    "rpc": "https://ethereum-sepolia-rpc.publicnode.com",
+    "function": "isCanonicalIntent(string)",
+    "selector": "0xeb807a07",
+    "calldata": "0xeb807a070000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001254564c5f4c4f4f4b55505f47454e4552414c0000000000000000000000000000",
+    "block_number": 12434270,
+    "raw_result": "0x0000000000000000000000000000000000000000000000000000000000000001",
+    "is_canonical": true,
+    "expected": true,
+    "ok": true,
+    "rpc_latency_ms": 968.765,
+    "checked_at": "2026-12-29T04:07:29.685Z"
+  },
+  "intent_contract": {
+    "url": "https://devnode.telegraphprotocol.com/engine/v1/intents/TVL_LOOKUP_GENERAL",
+    "intent_id": "TVL_LOOKUP_GENERAL",
+    "family": "TVL_LOOKUP",
+    "class": "judgment",
+    "request_params": [
+      {
+        "name": "protocol",
+        "type": "string",
+        "required": true,
+        "description": "DeFi protocol, pool or chain"
+      }
+    ],
+    "response_fields": [
+      {
+        "name": "protocol_or_chain",
+        "type": "string",
+        "unit": null,
+        "scored": false
+      },
+      {
+        "name": "tvl_usd",
+        "type": "number",
+        "unit": "USD",
+        "scored": true
+      },
+      {
+        "name": "chain_tvl_usd",
+        "type": "number",
+        "unit": "USD",
+        "scored": false
+      },
+      {
+        "name": "as_of",
+        "type": "string",
+        "unit": null,
+        "scored": false
+      }
+    ],
+    "checks": {
+      "protocol_is_required_input": true,
+      "tvl_usd_is_scored_number_output": true
+    },
+    "ok": true,
+    "latency_ms": 1480.481,
+    "checked_at": "2026-12-29T04:07:30.155Z"
+  },
+  "upstream_live_test": {
+    "evidence_file": "evidence/upstream_live_test.json",
+    "summary": {
+      "total": 10,
+      "positive": 9,
+      "negative": 1,
+      "passed": 10,
+      "failed": 0,
+      "all_passed": true,
+      "latency_ms": {
+        "all_cases": {
+          "count": 10,
+          "min_ms": 161.58,
+          "max_ms": 931.93,
+          "mean_ms": 288.64,
+          "median_ms": 166.11,
+          "p95_ms": 931.93
+        },
+        "positive_cases": {
+          "count": 9,
+          "min_ms": 161.58,
+          "max_ms": 626.42,
+          "mean_ms": 217.16,
+          "median_ms": 166.11,
+          "p95_ms": 626.42
+        },
+        "negative_cases": {
+          "count": 1,
+          "min_ms": 931.93,
+          "max_ms": 931.93,
+          "mean_ms": 931.93,
+          "median_ms": 931.93,
+          "p95_ms": 931.93
+        }
+      }
+    }
+  },
+  "overall_passed": true
+}

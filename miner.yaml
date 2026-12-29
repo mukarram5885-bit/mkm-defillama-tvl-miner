@@ -1,0 +1,91 @@
+version: "1"
+kind: miner
+slug: mkm-defillama-tvl-intel
+protocol: generic
+name: "MKM DeFiLlama TVL Intelligence"
+description: "Deterministic protocol Total Value Locked (TVL) in USD from DeFiLlama public API with rate-limit and cache guardrails."
+base_url: https://api.llama.fi
+
+auth:
+  type: none
+
+rate_limit_per_sec: 2
+cache_ttl_sec: 30
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+limitations:
+  - code: UPSTREAM_RATE_LIMIT
+    message: "DeFiLlama public API allows at most 2 requests per second; upstream calls above this rate may be rejected."
+    property: rate
+    value_num: 2
+    window_seconds: 1
+
+endpoints:
+  - path: /tvl
+    external_path: /tvl/{slug}
+    method: GET
+    description: >-
+      Current Total Value Locked (TVL) in USD for one DeFi protocol, read live from
+      DeFiLlama. Pass the protocol's DeFiLlama slug as the required path parameter
+      "slug" (for example aave, lido, uniswap, makerdao, eigenlayer, ethena, morpho,
+      pendle, curve-dex). The upstream response body is a single plain number in USD
+      (for example 14211447412.647852); report it unrounded as tvl_usd. Unknown
+      protocol slugs return HTTP 400.
+    intents:
+      - TVL_LOOKUP_GENERAL
+    params:
+      path:
+        required:
+          - name: slug
+            type: string
+            intents: ["*"]
+            description: >-
+              DeFiLlama protocol slug in lower case with hyphens, e.g. aave, lido,
+              uniswap, makerdao, eigenlayer, ethena, morpho, pendle, curve-dex,
+              compound, aave-v3. Pass the canonical slug, not the protocol's display
+              name.
+
+input_schema:
+  type: object
+  required: ["slug"]
+  properties:
+    slug:
+      type: string
+      description: >-
+        DeFiLlama protocol slug in lower case with hyphens, e.g. aave, lido,
+        uniswap, makerdao, eigenlayer, ethena, morpho, pendle, curve-dex, aave-v3.
+
+output_schema:
+  type: object
+  required: ["tvl_usd"]
+  properties:
+    tvl_usd:
+      type: number
+      description: >-
+        Protocol Total Value Locked in USD as returned by DeFiLlama (the upstream
+        body is a single plain number, exposed as tvl_usd), unrounded.
+
+intent_mapping:
+  TVL_LOOKUP_GENERAL:
+    endpoint: /tvl
+    input:
+      slug:
+        from: protocol
+        how: >-
+          Convert the protocol name to its canonical DeFiLlama slug in lower case
+          with hyphens: Aave -> aave, Lido -> lido, Uniswap -> uniswap, MakerDAO/Sky
+          -> makerdao, EigenLayer -> eigenlayer, Ethena -> ethena, Morpho -> morpho,
+          Pendle -> pendle, Curve -> curve-dex, Aave V3 -> aave-v3, Compound ->
+          compound, Balancer -> balancer. Pass only the slug, with no spaces.
+    output:
+      tvl_usd:
+        path: "$"
+        how: >-
+          The whole response body is a single plain number: the protocol's current
+          TVL in US dollars, exactly as returned. Report it unrounded as tvl_usd; do
+          not divide by 1e9 or round to billions.
+
+semantics:
+  supported_intents:
+    - TVL_LOOKUP_GENERAL

@@ -1,0 +1,298 @@
+{
+  "schema": "mkm-defillama-tvl-intel/upstream-live-test/v1",
+  "mission": "Mission 14 (Web3 Native and DeFi) — Track 01 (Miners / Providers)",
+  "intent": "TVL_LOOKUP_GENERAL",
+  "miner_slug": "mkm-defillama-tvl-intel",
+  "miner_yaml_sha256": "0x3546206f96abd76d20e2bc133900f573a025ca166dd282bb07beb47317822593",
+  "generated_at": "2026-12-29T04:07:36.168Z",
+  "runtime": {
+    "node": "v26.7.0",
+    "platform": "win32",
+    "arch": "x64"
+  },
+  "upstream": {
+    "base_url": "https://api.llama.fi",
+    "endpoint_template": "https://api.llama.fi/tvl/{slug}",
+    "auth": "none",
+    "positive_slugs": [
+      "aave",
+      "lido",
+      "uniswap",
+      "makerdao",
+      "eigenlayer",
+      "ethena",
+      "morpho",
+      "pendle",
+      "curve-dex"
+    ],
+    "negative_slug": "nonexistent-protocol-xyz-999",
+    "negative_expected_status": [
+      400,
+      404
+    ],
+    "request_timeout_ms": 45000,
+    "rate_limit_guardrail": {
+      "max_requests_per_sec": 2,
+      "min_interval_between_request_starts_ms": 550,
+      "execution": "sequential; each request starts at least 550 ms after the previous start (2 req/s plus a 10% safety margin)"
+    },
+    "client_cache": "disabled per request (Cache-Control: no-cache, fetch cache: no-store)"
+  },
+  "summary": {
+    "total": 10,
+    "positive": 9,
+    "negative": 1,
+    "passed": 10,
+    "failed": 0,
+    "all_passed": true,
+    "latency_ms": {
+      "all_cases": {
+        "count": 10,
+        "min_ms": 161.58,
+        "max_ms": 931.93,
+        "mean_ms": 288.64,
+        "median_ms": 166.11,
+        "p95_ms": 931.93
+      },
+      "positive_cases": {
+        "count": 9,
+        "min_ms": 161.58,
+        "max_ms": 626.42,
+        "mean_ms": 217.16,
+        "median_ms": 166.11,
+        "p95_ms": 626.42
+      },
+      "negative_cases": {
+        "count": 1,
+        "min_ms": 931.93,
+        "max_ms": 931.93,
+        "mean_ms": 931.93,
+        "median_ms": 931.93,
+        "p95_ms": 931.93
+      }
+    }
+  },
+  "cases": [
+    {
+      "case": 1,
+      "kind": "positive",
+      "slug": "aave",
+      "url": "https://api.llama.fi/tvl/aave",
+      "started_at": "2026-12-29T04:07:30.156Z",
+      "expected_http_status": [
+        200
+      ],
+      "http_status": 200,
+      "status_text": "",
+      "latency_ms": 626.423,
+      "raw_body": "14197099097.530565",
+      "raw_body_truncated": false,
+      "response_bytes": 18,
+      "content_type": "application/json; charset=utf-8",
+      "upstream_date": "Tue, 29 Dec 2026 04:07:31 GMT",
+      "ok": true,
+      "tvl_usd": 14197099097.530565,
+      "tvl_raw": "14197099097.530565",
+      "error": null
+    },
+    {
+      "case": 2,
+      "kind": "positive",
+      "slug": "lido",
+      "url": "https://api.llama.fi/tvl/lido",
+      "started_at": "2026-12-29T04:07:30.783Z",
+      "expected_http_status": [
+        200
+      ],
+      "http_status": 200,
+      "status_text": "",
+      "latency_ms": 161.749,
+      "raw_body": "15260321652.170214",
+      "raw_body_truncated": false,
+      "response_bytes": 18,
+      "content_type": "application/json; charset=utf-8",
+      "upstream_date": "Tue, 29 Dec 2026 04:07:31 GMT",
+      "ok": true,
+      "tvl_usd": 15260321652.170214,
+      "tvl_raw": "15260321652.170214",
+      "error": null
+    },
+    {
+      "case": 3,
+      "kind": "positive",
+      "slug": "uniswap",
+      "url": "https://api.llama.fi/tvl/uniswap",
+      "started_at": "2026-12-29T04:07:31.342Z",
+      "expected_http_status": [
+        200
+      ],
+      "http_status": 200,
+      "status_text": "",
+      "latency_ms": 166.111,
+      "raw_body": "2676906415.5460677",
+      "raw_body_truncated": false,
+      "response_bytes": 18,
+      "content_type": "application/json; charset=utf-8",
+      "upstream_date": "Tue, 29 Dec 2026 04:07:32 GMT",
+      "ok": true,
+      "tvl_usd": 2676906415.5460677,
+      "tvl_raw": "2676906415.5460677",
+      "error": null
+    },
+    {
+      "case": 4,
+      "kind": "positive",
+      "slug": "makerdao",
+      "url": "https://api.llama.fi/tvl/makerdao",
+      "started_at": "2026-12-29T04:07:31.898Z",
+      "expected_http_status": [
+        200
+      ],
+      "http_status": 200,
+      "status_text": "",
+      "latency_ms": 165.794,
+      "raw_body": "4560436824.4144535",
+      "raw_body_truncated": false,
+      "response_bytes": 18,
+      "content_type": "application/json; charset=utf-8",
+      "upstream_date": "Tue, 29 Dec 2026 04:07:33 GMT",
+      "ok": true,
+      "tvl_usd": 4560436824.4144535,
+      "tvl_raw": "4560436824.4144535",
+      "error": null
+    },
+    {
+      "case": 5,
+      "kind": "positive",
+      "slug": "eigenlayer",
+      "url": "https://api.llama.fi/tvl/eigenlayer",
+      "started_at": "2026-12-29T04:07:32.453Z",
+      "expected_http_status": [
+        200
+      ],
+      "http_status": 200,
+      "status_text": "",
+      "latency_ms": 161.865,
+      "raw_body": "3303361217.7998023",
+      "raw_body_truncated": false,
+      "response_bytes": 18,
+      "content_type": "application/json; charset=utf-8",
+      "upstream_date": "Tue, 29 Dec 2026 04:07:33 GMT",
+      "ok": true,
+      "tvl_usd": 3303361217.7998023,
+      "tvl_raw": "3303361217.7998023",
+      "error": null
+    },
+    {
+      "case": 6,
+      "kind": "positive",
+      "slug": "ethena",
+      "url": "https://api.llama.fi/tvl/ethena",
+      "started_at": "2026-12-29T04:07:33.008Z",
+      "expected_http_status": [
+        200
+      ],
+      "http_status": 200,
+      "status_text": "",
+      "latency_ms": 168.327,
+      "raw_body": "5413903899.70054",
+      "raw_body_truncated": false,
+      "response_bytes": 16,
+      "content_type": "application/json; charset=utf-8",
+      "upstream_date": "Tue, 29 Dec 2026 04:07:34 GMT",
+      "ok": true,
+      "tvl_usd": 5413903899.70054,
+      "tvl_raw": "5413903899.70054",
+      "error": null
+    },
+    {
+      "case": 7,
+      "kind": "positive",
+      "slug": "morpho",
+      "url": "https://api.llama.fi/tvl/morpho",
+      "started_at": "2026-12-29T04:07:33.565Z",
+      "expected_http_status": [
+        200
+      ],
+      "http_status": 200,
+      "status_text": "",
+      "latency_ms": 161.582,
+      "raw_body": "8877825656.708036",
+      "raw_body_truncated": false,
+      "response_bytes": 17,
+      "content_type": "application/json; charset=utf-8",
+      "upstream_date": "Tue, 29 Dec 2026 04:07:34 GMT",
+      "ok": true,
+      "tvl_usd": 8877825656.708036,
+      "tvl_raw": "8877825656.708036",
+      "error": null
+    },
+    {
+      "case": 8,
+      "kind": "positive",
+      "slug": "pendle",
+      "url": "https://api.llama.fi/tvl/pendle",
+      "started_at": "2026-12-29T04:07:34.122Z",
+      "expected_http_status": [
+        200
+      ],
+      "http_status": 200,
+      "status_text": "",
+      "latency_ms": 174.943,
+      "raw_body": "467745153.5162555",
+      "raw_body_truncated": false,
+      "response_bytes": 17,
+      "content_type": "application/json; charset=utf-8",
+      "upstream_date": "Tue, 29 Dec 2026 04:07:35 GMT",
+      "ok": true,
+      "tvl_usd": 467745153.5162555,
+      "tvl_raw": "467745153.5162555",
+      "error": null
+    },
+    {
+      "case": 9,
+      "kind": "positive",
+      "slug": "curve-dex",
+      "url": "https://api.llama.fi/tvl/curve-dex",
+      "started_at": "2026-12-29T04:07:34.680Z",
+      "expected_http_status": [
+        200
+      ],
+      "http_status": 200,
+      "status_text": "",
+      "latency_ms": 167.661,
+      "raw_body": "860968310.2909632",
+      "raw_body_truncated": false,
+      "response_bytes": 17,
+      "content_type": "application/json; charset=utf-8",
+      "upstream_date": "Tue, 29 Dec 2026 04:07:35 GMT",
+      "ok": true,
+      "tvl_usd": 860968310.2909632,
+      "tvl_raw": "860968310.2909632",
+      "error": null
+    },
+    {
+      "case": 10,
+      "kind": "negative",
+      "slug": "nonexistent-protocol-xyz-999",
+      "url": "https://api.llama.fi/tvl/nonexistent-protocol-xyz-999",
+      "started_at": "2026-12-29T04:07:35.234Z",
+      "expected_http_status": [
+        400,
+        404
+      ],
+      "http_status": 400,
+      "status_text": "",
+      "latency_ms": 931.931,
+      "raw_body": "Protocol not found",
+      "raw_body_truncated": false,
+      "response_bytes": 18,
+      "content_type": "text/plain; charset=utf-8",
+      "upstream_date": "Tue, 29 Dec 2026 04:07:37 GMT",
+      "ok": true,
+      "tvl_usd": null,
+      "error_body": "Protocol not found",
+      "error": null
+    }
+  ]
+}
