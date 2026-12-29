@@ -1,9 +1,9 @@
 {
-  "schema": "mkm-defillama-tvl-intel/verification-report/v1",
+  "schema": "mkm-defillama-tvl-intel/verification-report/v2",
   "mission": "Mission 14 (Web3 Native and DeFi) — Track 01 (Miners / Providers)",
-  "intent": "TVL_LOOKUP_GENERAL",
+  "intent": "FX_NOW_EUR",
   "miner_slug": "mkm-defillama-tvl-intel",
-  "generated_at": "2026-12-29T05:32:22.584Z",
+  "generated_at": "2026-12-29T07:00:55.002Z",
   "runtime": {
     "node": "v26.7.0",
     "platform": "win32",
@@ -11,9 +11,9 @@
   },
   "miner_yaml": {
     "path": "miner.yaml",
-    "bytes": 3621,
+    "bytes": 2908,
     "newline_style": "LF",
-    "sha256": "0x571c0142692a02b53f6f2fb018fc8f14e7387addc7fa4be1922f9afa054ac53b",
+    "sha256": "0xf21af1ed64ffa406b9d70780692a7b78caca1287b5c324861976a3d1dde69a7c",
     "sha256_algorithm": "SHA-256",
     "sha256_prefixed_with_0x": true
   },
@@ -37,7 +37,7 @@
     }
   },
   "profile_checks": {
-    "passed": 31,
+    "passed": 32,
     "failed": 0,
     "all_passed": true,
     "checks": [
@@ -110,20 +110,20 @@
       {
         "name": "name matches the brief",
         "ok": true,
-        "expected": "MKM DeFiLlama TVL Intelligence",
-        "actual": "MKM DeFiLlama TVL Intelligence"
+        "expected": "MKM ECB Foreign Exchange Oracle",
+        "actual": "MKM ECB Foreign Exchange Oracle"
       },
       {
-        "name": "description matches the revised object-answer description",
+        "name": "description matches the FX oracle description",
         "ok": true,
-        "expected": "Deterministic live Total Value Locked (TVL) in USD for DeFi protocols from DeFiLlama's public API: returns a JSON object with protocol_or_chain and tvl_usd read from the latest point of the protocol's TVL history.",
-        "actual": "Deterministic live Total Value Locked (TVL) in USD for DeFi protocols from DeFiLlama's public API: returns a JSON object with protocol_or_chain and tvl_usd read from the latest point of the protocol's TVL history."
+        "expected": "Deterministic live USD/EUR mid-market exchange rate from the European Central Bank daily reference series via the keyless Frankfurter public API: returns a tiny JSON object with amount, base, date and rates.EUR (EUR per 1 USD), read directly into the FX_NOW_EUR scored rate.",
+        "actual": "Deterministic live USD/EUR mid-market exchange rate from the European Central Bank daily reference series via the keyless Frankfurter public API: returns a tiny JSON object with amount, base, date and rates.EUR (EUR per 1 USD), read directly into the FX_NOW_EUR scored rate."
       },
       {
-        "name": "base_url is https://api.llama.fi",
+        "name": "base_url is https://api.frankfurter.app",
         "ok": true,
-        "expected": "https://api.llama.fi",
-        "actual": "https://api.llama.fi"
+        "expected": "https://api.frankfurter.app",
+        "actual": "https://api.frankfurter.app"
       },
       {
         "name": "auth is exactly { type: none }",
@@ -160,7 +160,7 @@
         "actual": 30
       },
       {
-        "name": "limitations block is removed (no 2 req/s upstream limitation declared)",
+        "name": "limitations block is absent",
         "ok": true,
         "expected": "absent"
       },
@@ -191,16 +191,16 @@
         ]
       },
       {
-        "name": "endpoint path is /tvl",
+        "name": "endpoint path is /latest",
         "ok": true,
-        "expected": "/tvl",
-        "actual": "/tvl"
+        "expected": "/latest",
+        "actual": "/latest"
       },
       {
-        "name": "endpoint external_path is /protocol/{slug}",
+        "name": "endpoint external_path is /latest",
         "ok": true,
-        "expected": "/protocol/{slug}",
-        "actual": "/protocol/{slug}"
+        "expected": "/latest",
+        "actual": "/latest"
       },
       {
         "name": "endpoint method is GET",
@@ -209,44 +209,45 @@
         "actual": "GET"
       },
       {
-        "name": "endpoint intents is exactly [TVL_LOOKUP_GENERAL]",
+        "name": "endpoint intents is exactly [FX_NOW_EUR]",
         "ok": true,
         "expected": [
-          "TVL_LOOKUP_GENERAL"
+          "FX_NOW_EUR"
         ],
         "actual": [
-          "TVL_LOOKUP_GENERAL"
+          "FX_NOW_EUR"
         ]
       },
       {
         "name": "endpoint description is a clear non-empty string",
         "ok": true,
         "expected": ">= 80 chars",
-        "actual": "Current Total Value Locked (TVL) in USD for one DeFi protocol, read live from DeFiLlama's public protocol endpoint. Pass the protocol's canonical DeFiLlama slug as the required path parameter \"slug\" (for example aave, lido, uniswap, eigenlayer, sky, compound-finance, curve-dex, pendle, ethena, morpho). Returns a JSON object with the protocol display name in \"name\" and a chronological historical TVL series in \"tvl\"; each point has a Unix timestamp \"date\" and \"totalLiquidityUSD\". The answer tvl_usd is the last (most recent) totalLiquidityUSD value, unrounded. Unknown protocol slugs return HTTP 400."
+        "actual": "Latest European Central Bank reference mid-market foreign-exchange rate from Frankfurter. Always call with query parameters from=USD and to=EUR to get how many euros one US dollar buys. The response is a small JSON object with amount (1.0), base (\"USD\"), date (ECB reference date in YYYY-MM-DD format) and rates containing EUR (the number of EUR per 1 USD). Do not invert the rate. Unsupported currency codes return HTTP 404."
       },
       {
-        "name": "endpoint params declares only the path group",
+        "name": "endpoint params declares only the query group",
         "ok": true,
         "expected": [
-          "path"
+          "query"
         ],
         "actual": [
-          "path"
+          "query"
         ]
       },
       {
-        "name": "params.path.required has exactly one parameter named slug",
+        "name": "params.query.required has exactly from and to",
         "ok": true,
-        "expected": {
-          "name": "slug"
-        },
-        "actual": {
-          "count": 1,
-          "name": "slug"
-        }
+        "expected": [
+          "from",
+          "to"
+        ],
+        "actual": [
+          "from",
+          "to"
+        ]
       },
       {
-        "name": "slug parameter is a described string serving all endpoint intents",
+        "name": "query param from is a described string serving all endpoint intents",
         "ok": true,
         "expected": {
           "type": "string",
@@ -260,142 +261,174 @@
           "intents": [
             "*"
           ],
-          "description": "Canonical DeFiLlama protocol slug in lower case with hyphens, e.g. aave, lido, uniswap, eigenlayer, sky, compound-finance, curve-dex, pendle, ethena, morpho, aave-v3. Pass the canonical slug, not the protocol's display name."
+          "description": "Base currency ISO 4217 code: the currency being converted from. Always USD for FX_NOW_EUR."
         }
       },
       {
-        "name": "input_schema is a JSON Schema object with required [\"slug\"] and properties.slug type string",
+        "name": "query param to is a described string serving all endpoint intents",
+        "ok": true,
+        "expected": {
+          "type": "string",
+          "intents": [
+            "*"
+          ],
+          "description": "non-empty string"
+        },
+        "actual": {
+          "type": "string",
+          "intents": [
+            "*"
+          ],
+          "description": "Quote currency ISO 4217 code: the currency being converted into. Always EUR for FX_NOW_EUR."
+        }
+      },
+      {
+        "name": "input_schema is a JSON Schema object with required [\"from\",\"to\"] and string properties",
         "ok": true,
         "expected": {
           "type": "object",
           "required": [
-            "slug"
+            "from",
+            "to"
           ],
           "properties": {
-            "slug": {
-              "type": "string",
-              "description": "non-empty string"
+            "from": {
+              "type": "string"
+            },
+            "to": {
+              "type": "string"
             }
           }
         },
         "actual": {
           "type": "object",
           "required": [
-            "slug"
+            "from",
+            "to"
           ],
           "properties": {
-            "slug": {
+            "from": {
               "type": "string",
-              "description": "Canonical DeFiLlama protocol slug in lower case with hyphens, e.g. aave, lido, uniswap, eigenlayer, sky, compound-finance, curve-dex, pendle, ethena, morpho, aave-v3."
+              "description": "Base currency ISO 4217 code; always USD for FX_NOW_EUR."
+            },
+            "to": {
+              "type": "string",
+              "description": "Quote currency ISO 4217 code; always EUR for FX_NOW_EUR."
             }
           }
         }
       },
       {
-        "name": "output_schema is a JSON Schema object documenting protocol_or_chain and nullable numeric tvl_usd",
+        "name": "output_schema is a JSON Schema object documenting amount/base/date/rates.EUR",
         "ok": true,
         "expected": {
           "type": "object",
           "properties": {
-            "protocol_or_chain": {
-              "type": "string",
-              "description": "non-empty string"
-            },
-            "tvl_usd": {
-              "type": [
-                "number",
-                "null"
-              ],
-              "description": "non-empty string"
+            "amount": "number",
+            "base": "string",
+            "date": "string",
+            "rates": {
+              "EUR": "number"
             }
           }
         },
         "actual": {
           "type": "object",
           "properties": {
-            "protocol_or_chain": {
-              "type": "string",
-              "description": "Protocol display name returned by DeFiLlama in the response's name field."
+            "amount": {
+              "type": "number",
+              "description": "Always 1.0 for /latest."
             },
-            "tvl_usd": {
-              "type": [
-                "number",
-                "null"
-              ],
-              "description": "Current Total Value Locked in USD: the last (most recent) totalLiquidityUSD value in DeFiLlama's tvl history array, unrounded."
+            "base": {
+              "type": "string",
+              "description": "Echo of the base currency code (USD)."
+            },
+            "date": {
+              "type": "string",
+              "description": "ECB reference date in YYYY-MM-DD format."
+            },
+            "rates": {
+              "type": "object",
+              "description": "Map of quote currency code to rate per 1 unit of base.",
+              "properties": {
+                "EUR": {
+                  "type": "number",
+                  "description": "Current USD/EUR mid-market rate (EUR per 1 USD)."
+                }
+              }
             }
           }
         }
       },
       {
-        "name": "intent_mapping is keyed only by TVL_LOOKUP_GENERAL",
+        "name": "intent_mapping is keyed only by FX_NOW_EUR",
         "ok": true,
         "expected": [
-          "TVL_LOOKUP_GENERAL"
+          "FX_NOW_EUR"
         ],
         "actual": [
-          "TVL_LOOKUP_GENERAL"
+          "FX_NOW_EUR"
         ]
       },
       {
-        "name": "intent_mapping endpoint is /tvl",
+        "name": "intent_mapping endpoint is /latest",
         "ok": true,
-        "expected": "/tvl",
-        "actual": "/tvl"
+        "expected": "/latest",
+        "actual": "/latest"
       },
       {
-        "name": "intent_mapping input maps slug from protocol with guidance",
+        "name": "intent_mapping input maps from=const USD and to=const EUR",
         "ok": true,
         "expected": {
-          "slug": {
-            "from": "protocol",
-            "how": "non-empty string"
+          "from": {
+            "from": "const",
+            "value": "USD"
+          },
+          "to": {
+            "from": "const",
+            "value": "EUR"
           }
         },
         "actual": {
-          "slug": {
-            "from": "protocol",
-            "how": "Convert the DeFi protocol name to its canonical DeFiLlama slug in lower case with hyphens: Aave -> aave, Lido -> lido, Uniswap -> uniswap, EigenLayer -> eigenlayer, Sky or MakerDAO -> sky, Compound Finance or Compound -> compound-finance, Curve or Curve DEX -> curve-dex, Pendle -> pendle, Ethena -> ethena, Morpho -> morpho, Aave V3 -> aave-v3, Balancer -> balancer. Pass only the slug, with no spaces."
+          "from": {
+            "from": "const",
+            "value": "USD"
+          },
+          "to": {
+            "from": "const",
+            "value": "EUR"
           }
         }
       },
       {
-        "name": "intent_mapping output maps protocol_or_chain from name and tvl_usd from tvl[].totalLiquidityUSD with reduce last",
+        "name": "intent_mapping output maps rate from rates.EUR with unit EUR per USD",
         "ok": true,
         "expected": {
-          "protocol_or_chain": {
-            "path": "name",
-            "how": "non-empty string"
-          },
-          "tvl_usd": {
-            "path": "tvl[].totalLiquidityUSD",
-            "reduce": "last",
+          "rate": {
+            "path": "rates.EUR",
+            "unit": "EUR per USD",
             "how": "non-empty string"
           }
         },
         "actual": {
-          "protocol_or_chain": {
-            "path": "name",
-            "how": "Read the protocol display name from the top-level name field (for example Aave, Lido, Uniswap, Sky, Compound Finance, Curve DEX, Pendle, Ethena, Morpho)."
-          },
-          "tvl_usd": {
-            "path": "tvl[].totalLiquidityUSD",
-            "reduce": "last",
-            "how": "Select totalLiquidityUSD from every point in the chronological tvl history array and take the last (most recent) value; report it unrounded in US dollars without dividing by 1e9."
+          "rate": {
+            "path": "rates.EUR",
+            "unit": "EUR per USD",
+            "how": "Read rates.EUR from the JSON object: the number of euros one US dollar buys at the latest ECB reference rate. Report it unrounded in EUR per USD; do not invert it."
           }
         }
       },
       {
-        "name": "semantics is exactly { supported_intents: [TVL_LOOKUP_GENERAL] }",
+        "name": "semantics is exactly { supported_intents: [FX_NOW_EUR] }",
         "ok": true,
         "expected": {
           "supported_intents": [
-            "TVL_LOOKUP_GENERAL"
+            "FX_NOW_EUR"
           ]
         },
         "actual": {
           "supported_intents": [
-            "TVL_LOOKUP_GENERAL"
+            "FX_NOW_EUR"
           ]
         }
       }
@@ -410,21 +443,21 @@
         "RegistrationID": 7651,
         "MinerAddress": "0xd109a7b307ded97b302a7db280c21ebac5c0c008",
         "YamlURL": "https://raw.githubusercontent.com/mukarram5885-bit/mkm-defillama-tvl-miner/main/miner.yaml",
-        "YamlHash": "3546206f96abd76d20e2bc133900f573a025ca166dd282bb07beb47317822593",
+        "YamlHash": "571c0142692a02b53f6f2fb018fc8f14e7387addc7fa4be1922f9afa054ac53b",
         "YamlRaw": "",
         "Slug": "mkm-defillama-tvl-intel",
         "ActivationStatus": "rejected",
-        "IntentID": "4ff7d4febbae75fe15936385fdca7af805d5f569d94f9c98d099ae3012e4ac26",
+        "IntentID": "0454bf6a14e7970803cf770374a779245019636ae69784d1b3ade35489d0f831",
         "FeeAddress": "0xd109a7b307ded97b302a7db280c21ebac5c0c008",
         "MinPriceUsdc": 10000,
         "SupportedIntents": [
           "TVL_LOOKUP_GENERAL"
         ],
-        "RejectionReason": "failed validation for TVL_LOOKUP_GENERAL: answered 4 of 5; 0 of 5 graded answers scored at least halfway from the known-bad to the known-good answer; needs 3. This will NOT be retried: fix the miner and re-submit the registration with updateMiner().",
+        "RejectionReason": "failed validation for TVL_LOOKUP_GENERAL: no answer to 3 of 5 questions; at most 2 allowed. This will NOT be retried: fix the miner and re-submit the registration with updateMiner().",
         "Warnings": null,
         "FetchAttempts": 0,
         "RegisteredAt": "2026-12-29T04:30:40.735627Z",
-        "UpdatedAt": "2026-12-29T04:32:21.148093Z"
+        "UpdatedAt": "2026-12-29T06:15:09.157131Z"
       }
     },
     "expected": {
@@ -438,108 +471,90 @@
       "slug": "mkm-defillama-tvl-intel",
       "miner_address": "0xd109a7b307ded97b302a7db280c21ebac5c0c008",
       "activation_status": "rejected",
-      "yaml_hash": "3546206f96abd76d20e2bc133900f573a025ca166dd282bb07beb47317822593"
+      "yaml_hash": "571c0142692a02b53f6f2fb018fc8f14e7387addc7fa4be1922f9afa054ac53b"
     },
     "registered": true,
-    "latency_ms": 1087.618,
+    "latency_ms": 1674.533,
     "attempts": 1,
-    "checked_at": "2026-12-29T05:32:01.890Z"
+    "checked_at": "2026-12-29T07:00:52.323Z"
   },
   "onchain_canonical_intent": {
-    "intent": "TVL_LOOKUP_GENERAL",
+    "intent": "FX_NOW_EUR",
     "contract": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
     "rpc": "https://ethereum-sepolia-rpc.publicnode.com",
     "function": "isCanonicalIntent(string)",
     "selector": "0xeb807a07",
-    "calldata": "0xeb807a070000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000001254564c5f4c4f4f4b55505f47454e4552414c0000000000000000000000000000",
-    "block_number": 12434664,
+    "calldata": "0xeb807a070000000000000000000000000000000000000000000000000000000000000020000000000000000000000000000000000000000000000000000000000000000a46585f4e4f575f45555200000000000000000000000000000000000000000000",
+    "block_number": 12435088,
     "raw_result": "0x0000000000000000000000000000000000000000000000000000000000000001",
     "is_canonical": true,
     "expected": true,
     "ok": true,
-    "rpc_latency_ms": 792.758,
-    "checked_at": "2026-12-29T05:32:01.723Z"
+    "rpc_latency_ms": 1923.938,
+    "checked_at": "2026-12-29T07:00:52.672Z"
   },
   "intent_contract": {
-    "url": "https://devnode.telegraphprotocol.com/engine/v1/intents/TVL_LOOKUP_GENERAL",
-    "intent_id": "TVL_LOOKUP_GENERAL",
-    "family": "TVL_LOOKUP",
-    "class": "judgment",
+    "url": "https://devnode.telegraphprotocol.com/engine/v1/intents/FX_NOW_EUR",
+    "intent_id": "FX_NOW_EUR",
+    "family": "FX_NOW",
+    "class": "deterministic",
     "request_params": [
       {
-        "name": "protocol",
+        "name": "currency",
         "type": "string",
         "required": true,
-        "description": "DeFi protocol, pool or chain"
+        "description": "Currency code, quoted per US dollar: how many of it one US dollar buys, e.g. EUR"
       }
     ],
     "response_fields": [
       {
-        "name": "protocol_or_chain",
-        "type": "string",
-        "unit": null,
-        "scored": false
-      },
-      {
-        "name": "tvl_usd",
+        "name": "rate",
         "type": "number",
-        "unit": "USD",
+        "unit": "{key} per USD",
         "scored": true
-      },
-      {
-        "name": "chain_tvl_usd",
-        "type": "number",
-        "unit": "USD",
-        "scored": false
-      },
-      {
-        "name": "as_of",
-        "type": "string",
-        "unit": null,
-        "scored": false
       }
     ],
     "checks": {
-      "protocol_is_required_input": true,
-      "tvl_usd_is_scored_number_output": true
+      "currency_is_required_input": true,
+      "rate_is_scored_number_output": true
     },
     "ok": true,
-    "latency_ms": 1596.878,
-    "checked_at": "2026-12-29T05:32:02.450Z"
+    "latency_ms": 2229.997,
+    "checked_at": "2026-12-29T07:00:52.984Z"
   },
   "upstream_live_test": {
     "evidence_file": "evidence/upstream_live_test.json",
     "summary": {
-      "total": 10,
-      "positive": 9,
+      "total": 3,
+      "positive": 2,
       "negative": 1,
-      "passed": 10,
+      "passed": 3,
       "failed": 0,
       "all_passed": true,
       "latency_ms": {
         "all_cases": {
-          "count": 10,
-          "min_ms": 156.79,
-          "max_ms": 5128.72,
-          "mean_ms": 1930.2,
-          "median_ms": 935.95,
-          "p95_ms": 5128.72
+          "count": 3,
+          "min_ms": 326.3,
+          "max_ms": 1322.69,
+          "mean_ms": 671.37,
+          "median_ms": 365.12,
+          "p95_ms": 1322.69
         },
         "positive_cases": {
-          "count": 9,
-          "min_ms": 454.86,
-          "max_ms": 5128.72,
-          "mean_ms": 2127.25,
-          "median_ms": 1018.5,
-          "p95_ms": 5128.72
+          "count": 2,
+          "min_ms": 326.3,
+          "max_ms": 1322.69,
+          "mean_ms": 824.5,
+          "median_ms": 326.3,
+          "p95_ms": 1322.69
         },
         "negative_cases": {
           "count": 1,
-          "min_ms": 156.79,
-          "max_ms": 156.79,
-          "mean_ms": 156.79,
-          "median_ms": 156.79,
-          "p95_ms": 156.79
+          "min_ms": 365.12,
+          "max_ms": 365.12,
+          "mean_ms": 365.12,
+          "median_ms": 365.12,
+          "p95_ms": 365.12
         }
       }
     }

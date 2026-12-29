@@ -2,7 +2,7 @@
 /**
  * Verification harness for the Track 01 / Mission 14 miner:
  *   slug:   mkm-defillama-tvl-intel
- *   intent: TVL_LOOKUP_GENERAL
+ *   intent: FX_NOW_EUR
  *
  * What it does (Node.js v26.7.0):
  *   1. Parses miner.yaml and validates it against the Telegraph Miner YAML V2
@@ -12,14 +12,12 @@
  *   2. Asserts the exact Mission 14 profile (identity, operational settings,
  *      endpoint contract, top-level JSON Schemas, intent_mapping, semantics).
  *   3. Confirms the slug is registered to miner 7651 on the devnode.
- *   4. Calls isCanonicalIntent("TVL_LOOKUP_GENERAL") on the Sepolia Diamond.
- *   5. Confirms the live intent contract (required input `protocol`, scored
- *      output `tvl_usd`).
- *   6. Benchmarks 9 public-corpus protocol slugs + 1 negative slug against
- *      https://api.llama.fi/protocol/{slug}, reading the latest
- *      tvl[].totalLiquidityUSD value, pacing requests at 10 req/s.
- *      curve-dex is excluded from the paced run because /protocol/curve-dex
- *      streams ~75 MB and its failures can spill over into later cases.
+ *   4. Calls isCanonicalIntent("FX_NOW_EUR") on the Sepolia Diamond.
+ *   5. Confirms the live intent contract (required input `currency`, scored
+ *      output `rate` in EUR per USD).
+ *   6. Benchmarks two paced calls to
+ *      https://api.frankfurter.app/latest?from=USD&to=EUR plus one negative
+ *      control (to=ZZZ) at 10 req/s, validating the JSON object and rates.EUR.
  *   7. Writes evidence/upstream_live_test.json and evidence/verification_report.json.
  *   8. Prints the 0x-prefixed SHA-256 of the raw miner.yaml bytes.
  *
@@ -45,28 +43,26 @@ const CONFIG = {
   slug: 'mkm-defillama-tvl-intel',
   registrationId: 7651,
   minerAddress: '0xd109a7b307ded97b302a7db280c21ebac5c0c008',
-  name: 'MKM DeFiLlama TVL Intelligence',
+  name: 'MKM ECB Foreign Exchange Oracle',
   description:
-    "Deterministic live Total Value Locked (TVL) in USD for DeFi protocols from DeFiLlama's public API: returns a JSON object with protocol_or_chain and tvl_usd read from the latest point of the protocol's TVL history.",
-  baseUrl: 'https://api.llama.fi',
-  intent: 'TVL_LOOKUP_GENERAL',
+    'Deterministic live USD/EUR mid-market exchange rate from the European Central Bank daily reference series via the keyless Frankfurter public API: returns a tiny JSON object with amount, base, date and rates.EUR (EUR per 1 USD), read directly into the FX_NOW_EUR scored rate.',
+  baseUrl: 'https://api.frankfurter.app',
+  intent: 'FX_NOW_EUR',
   devnode: 'https://devnode.telegraphprotocol.com',
   diamond: '0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b',
   rpc: 'https://ethereum-sepolia-rpc.publicnode.com',
-  // 9 of the 10 protocol slugs in the TVL_LOOKUP_GENERAL public corpus.
-  // curve-dex is excluded from the paced run: /protocol/curve-dex streams ~75 MB
-  // (28.9 s standalone) and in repeated runs it stalled or disrupted the next
-  // cases, so its behavior is documented in README limitations instead.
-  positiveSlugs: ['aave', 'lido', 'eigenlayer', 'uniswap', 'sky', 'compound-finance', 'pendle', 'ethena', 'morpho'],
-  negativeSlug: 'nonexistent-protocol-xyz-999',
+  endpointPath: '/latest',
+  endpointExternalPath: '/latest',
+  query: { from: 'USD', to: 'EUR' },
+  negativeQuery: { from: 'USD', to: 'ZZZ' },
   maxRequestsPerSec: 10,
   // 10 req/s = one request every 100 ms; 110 ms adds a 10% safety margin.
   minRequestIntervalMs: 110,
-  requestTimeoutMs: 60000,
+  requestTimeoutMs: 15000,
 };
 
-const USER_AGENT = 'mkm-defillama-tvl-intel-verifier/1.0 (+Telegraph Mission 14 Track 01)';
-const EXPECTED_CASE_COUNT = CONFIG.positiveSlugs.length + 1;
+const USER_AGENT = 'mkm-defillama-tvl-intel-verifier/2.0 (+Telegraph Mission 14 FX_NOW_EUR)';
+const EXPECTED_CASE_COUNT = 3;
 
 // ---------------------------------------------------------------------------
 // V2 schema closed sets (from https://anjoman.ai/docs/miners/yaml-config)
@@ -718,8 +714,8 @@ function runProfileChecks(root) {
   const mapping = isObj(safeRoot.intent_mapping) && isObj(safeRoot.intent_mapping[CONFIG.intent])
     ? safeRoot.intent_mapping[CONFIG.intent]
     : {};
-  const requiredParam = Array.isArray(safeEp.params?.path?.required) ? safeEp.params.path.required[0] : undefined;
-  const safeParam = isObj(requiredParam) ? requiredParam : {};
+  const requiredParams = Array.isArray(safeEp.params?.query?.required) ? safeEp.params.query.required : [];
+  const byName = Object.fromEntries(requiredParams.filter(isObj).map((p) => [p.name, p]));
   const inputSchema = isObj(safeRoot.input_schema) ? safeRoot.input_schema : {};
   const outputSchema = isObj(safeRoot.output_schema) ? safeRoot.output_schema : {};
 
@@ -750,102 +746,92 @@ function runProfileChecks(root) {
   add('slug is mkm-defillama-tvl-intel', safeRoot.slug === CONFIG.slug, CONFIG.slug, safeRoot.slug);
   add('protocol is generic', safeRoot.protocol === 'generic', 'generic', safeRoot.protocol);
   add('name matches the brief', safeRoot.name === CONFIG.name, CONFIG.name, safeRoot.name);
-  add('description matches the revised object-answer description', safeRoot.description === CONFIG.description, CONFIG.description, safeRoot.description);
-  add('base_url is https://api.llama.fi', safeRoot.base_url === CONFIG.baseUrl, CONFIG.baseUrl, safeRoot.base_url);
+  add('description matches the FX oracle description', safeRoot.description === CONFIG.description, CONFIG.description, safeRoot.description);
+  add('base_url is https://api.frankfurter.app', safeRoot.base_url === CONFIG.baseUrl, CONFIG.baseUrl, safeRoot.base_url);
   add('auth is exactly { type: none }', sameJson(safeRoot.auth, { type: 'none' }), { type: 'none' }, safeRoot.auth);
   add('rate_limit_per_sec is 10', safeRoot.rate_limit_per_sec === 10, 10, safeRoot.rate_limit_per_sec);
   add('cache_ttl_sec is 30', safeRoot.cache_ttl_sec === 30, 30, safeRoot.cache_ttl_sec);
   add('circuit_threshold is 5', safeRoot.circuit_threshold === 5, 5, safeRoot.circuit_threshold);
   add('circuit_cooldown_seconds is 30', safeRoot.circuit_cooldown_seconds === 30, 30, safeRoot.circuit_cooldown_seconds);
-
-  add('limitations block is removed (no 2 req/s upstream limitation declared)', safeRoot.limitations === undefined, 'absent', safeRoot.limitations);
+  add('limitations block is absent', safeRoot.limitations === undefined, 'absent', safeRoot.limitations);
 
   add('endpoints has exactly one endpoint', Array.isArray(safeRoot.endpoints) && safeRoot.endpoints.length === 1, 1, Array.isArray(safeRoot.endpoints) ? safeRoot.endpoints.length : null);
   add('endpoint keys are exactly the six specified fields', sameSet(Object.keys(safeEp), expectedEpKeys), expectedEpKeys, Object.keys(safeEp));
-  add('endpoint path is /tvl', safeEp.path === '/tvl', '/tvl', safeEp.path);
-  add('endpoint external_path is /protocol/{slug}', safeEp.external_path === '/protocol/{slug}', '/protocol/{slug}', safeEp.external_path);
+  add('endpoint path is /latest', safeEp.path === '/latest', '/latest', safeEp.path);
+  add('endpoint external_path is /latest', safeEp.external_path === '/latest', '/latest', safeEp.external_path);
   add('endpoint method is GET', safeEp.method === 'GET', 'GET', safeEp.method);
-  add('endpoint intents is exactly [TVL_LOOKUP_GENERAL]', sameJson(safeEp.intents, [CONFIG.intent]), [CONFIG.intent], safeEp.intents);
+  add('endpoint intents is exactly [FX_NOW_EUR]', sameJson(safeEp.intents, [CONFIG.intent]), [CONFIG.intent], safeEp.intents);
   add('endpoint description is a clear non-empty string', nonEmptyStr(safeEp.description) && safeEp.description.length >= 80, '>= 80 chars', safeEp.description);
 
-  add('endpoint params declares only the path group', isObj(safeEp.params) && sameJson(Object.keys(safeEp.params), ['path']), ['path'], isObj(safeEp.params) ? Object.keys(safeEp.params) : null);
+  add('endpoint params declares only the query group', isObj(safeEp.params) && sameJson(Object.keys(safeEp.params), ['query']), ['query'], isObj(safeEp.params) ? Object.keys(safeEp.params) : null);
   add(
-    'params.path.required has exactly one parameter named slug',
-    Array.isArray(safeEp.params?.path?.required) && safeEp.params.path.required.length === 1 && safeParam.name === 'slug',
-    { name: 'slug' },
-    { count: safeEp.params?.path?.required?.length, name: safeParam.name },
+    'params.query.required has exactly from and to',
+    sameSet(requiredParams.map((p) => p?.name).filter(Boolean), ['from', 'to']),
+    ['from', 'to'],
+    requiredParams.map((p) => p?.name),
   );
-  add(
-    'slug parameter is a described string serving all endpoint intents',
-    safeParam.type === 'string'
-      && Array.isArray(safeParam.intents)
-      && (safeParam.intents.includes('*') || safeParam.intents.includes(CONFIG.intent))
-      && nonEmptyStr(safeParam.description),
-    { type: 'string', intents: ['*'], description: 'non-empty string' },
-    { type: safeParam.type, intents: safeParam.intents, description: safeParam.description },
-  );
+  for (const name of ['from', 'to']) {
+    const p = byName[name] ?? {};
+    add(
+      `query param ${name} is a described string serving all endpoint intents`,
+      p.type === 'string' && Array.isArray(p.intents) && (p.intents.includes('*') || p.intents.includes(CONFIG.intent)) && nonEmptyStr(p.description),
+      { type: 'string', intents: ['*'], description: 'non-empty string' },
+      { type: p.type, intents: p.intents, description: p.description },
+    );
+  }
 
   add(
-    'input_schema is a JSON Schema object with required ["slug"] and properties.slug type string',
+    'input_schema is a JSON Schema object with required ["from","to"] and string properties',
     inputSchema.type === 'object'
-      && sameJson(inputSchema.required, ['slug'])
+      && sameJson(inputSchema.required, ['from', 'to'])
       && isObj(inputSchema.properties)
-      && sameJson(Object.keys(inputSchema.properties), ['slug'])
-      && inputSchema.properties.slug?.type === 'string'
-      && nonEmptyStr(inputSchema.properties.slug?.description),
-    { type: 'object', required: ['slug'], properties: { slug: { type: 'string', description: 'non-empty string' } } },
+      && sameSet(Object.keys(inputSchema.properties), ['from', 'to'])
+      && inputSchema.properties.from?.type === 'string'
+      && inputSchema.properties.to?.type === 'string'
+      && nonEmptyStr(inputSchema.properties.from?.description)
+      && nonEmptyStr(inputSchema.properties.to?.description),
+    { type: 'object', required: ['from', 'to'], properties: { from: { type: 'string' }, to: { type: 'string' } } },
     inputSchema,
   );
-  const tvlSchemaType = outputSchema.properties?.tvl_usd?.type;
-  const tvlSchemaAllowsNumber = tvlSchemaType === 'number'
-    || (Array.isArray(tvlSchemaType) && tvlSchemaType.includes('number'));
+  const rateSchema = outputSchema.properties?.rates?.properties?.EUR;
   add(
-    'output_schema is a JSON Schema object documenting protocol_or_chain and nullable numeric tvl_usd',
+    'output_schema is a JSON Schema object documenting amount/base/date/rates.EUR',
     outputSchema.type === 'object'
       && isObj(outputSchema.properties)
-      && sameSet(Object.keys(outputSchema.properties), ['protocol_or_chain', 'tvl_usd'])
-      && outputSchema.properties.protocol_or_chain?.type === 'string'
-      && nonEmptyStr(outputSchema.properties.protocol_or_chain?.description)
-      && tvlSchemaAllowsNumber
-      && nonEmptyStr(outputSchema.properties.tvl_usd?.description),
-    {
-      type: 'object',
-      properties: {
-        protocol_or_chain: { type: 'string', description: 'non-empty string' },
-        tvl_usd: { type: ['number', 'null'], description: 'non-empty string' },
-      },
-    },
+      && ['amount', 'base', 'date', 'rates'].every((k) => k in outputSchema.properties)
+      && outputSchema.properties.amount?.type === 'number'
+      && outputSchema.properties.base?.type === 'string'
+      && outputSchema.properties.date?.type === 'string'
+      && outputSchema.properties.rates?.type === 'object'
+      && rateSchema?.type === 'number'
+      && nonEmptyStr(rateSchema?.description),
+    { type: 'object', properties: { amount: 'number', base: 'string', date: 'string', rates: { EUR: 'number' } } },
     outputSchema,
   );
 
-  add('intent_mapping is keyed only by TVL_LOOKUP_GENERAL', isObj(safeRoot.intent_mapping) && sameJson(Object.keys(safeRoot.intent_mapping), [CONFIG.intent]), [CONFIG.intent], isObj(safeRoot.intent_mapping) ? Object.keys(safeRoot.intent_mapping) : null);
-  add('intent_mapping endpoint is /tvl', mapping.endpoint === '/tvl', '/tvl', mapping.endpoint);
+  add('intent_mapping is keyed only by FX_NOW_EUR', isObj(safeRoot.intent_mapping) && sameJson(Object.keys(safeRoot.intent_mapping), [CONFIG.intent]), [CONFIG.intent], isObj(safeRoot.intent_mapping) ? Object.keys(safeRoot.intent_mapping) : null);
+  add('intent_mapping endpoint is /latest', mapping.endpoint === '/latest', '/latest', mapping.endpoint);
   add(
-    'intent_mapping input maps slug from protocol with guidance',
+    'intent_mapping input maps from=const USD and to=const EUR',
     isObj(mapping.input)
-      && sameJson(Object.keys(mapping.input), ['slug'])
-      && mapping.input.slug?.from === 'protocol'
-      && nonEmptyStr(mapping.input.slug?.how),
-    { slug: { from: 'protocol', how: 'non-empty string' } },
+      && sameSet(Object.keys(mapping.input), ['from', 'to'])
+      && mapping.input.from?.from === 'const' && mapping.input.from?.value === 'USD'
+      && mapping.input.to?.from === 'const' && mapping.input.to?.value === 'EUR',
+    { from: { from: 'const', value: 'USD' }, to: { from: 'const', value: 'EUR' } },
     mapping.input,
   );
   add(
-    'intent_mapping output maps protocol_or_chain from name and tvl_usd from tvl[].totalLiquidityUSD with reduce last',
+    'intent_mapping output maps rate from rates.EUR with unit EUR per USD',
     isObj(mapping.output)
-      && sameSet(Object.keys(mapping.output), ['protocol_or_chain', 'tvl_usd'])
-      && mapping.output.protocol_or_chain?.path === 'name'
-      && nonEmptyStr(mapping.output.protocol_or_chain?.how)
-      && mapping.output.tvl_usd?.path === 'tvl[].totalLiquidityUSD'
-      && mapping.output.tvl_usd?.reduce === 'last'
-      && nonEmptyStr(mapping.output.tvl_usd?.how),
-    {
-      protocol_or_chain: { path: 'name', how: 'non-empty string' },
-      tvl_usd: { path: 'tvl[].totalLiquidityUSD', reduce: 'last', how: 'non-empty string' },
-    },
+      && sameJson(Object.keys(mapping.output), ['rate'])
+      && mapping.output.rate?.path === 'rates.EUR'
+      && mapping.output.rate?.unit === 'EUR per USD'
+      && nonEmptyStr(mapping.output.rate?.how),
+    { rate: { path: 'rates.EUR', unit: 'EUR per USD', how: 'non-empty string' } },
     mapping.output,
   );
   add(
-    'semantics is exactly { supported_intents: [TVL_LOOKUP_GENERAL] }',
+    'semantics is exactly { supported_intents: [FX_NOW_EUR] }',
     sameJson(safeRoot.semantics, { supported_intents: [CONFIG.intent] }),
     { supported_intents: [CONFIG.intent] },
     safeRoot.semantics,
@@ -1088,12 +1074,12 @@ async function checkIntentContract(intent = CONFIG.intent) {
 
   const requestParams = Array.isArray(body.request?.params) ? body.request.params : [];
   const responseFields = Array.isArray(body.response?.fields) ? body.response.fields : [];
-  const protocolParam = requestParams.find((param) => param.name === 'protocol');
-  const tvlField = responseFields.find((field) => field.name === 'tvl_usd');
+  const currencyParam = requestParams.find((param) => param.name === 'currency');
+  const rateField = responseFields.find((field) => field.name === 'rate');
 
   const checks = {
-    protocol_is_required_input: Boolean(protocolParam) && protocolParam.required === true && protocolParam.type === 'string',
-    tvl_usd_is_scored_number_output: Boolean(tvlField) && tvlField.type === 'number' && tvlField.scored === true,
+    currency_is_required_input: Boolean(currencyParam) && currencyParam.required === true && currencyParam.type === 'string',
+    rate_is_scored_number_output: Boolean(rateField) && rateField.type === 'number' && rateField.scored === true,
   };
 
   return {
@@ -1128,7 +1114,7 @@ async function checkIntentContractSafe() {
 }
 
 // ---------------------------------------------------------------------------
-// Upstream live benchmark: 9 real protocols + 1 negative slug
+// Upstream live benchmark: 2 positive Frankfurter calls + 1 negative control
 // ---------------------------------------------------------------------------
 
 class StartIntervalLimiter {
@@ -1144,8 +1130,14 @@ class StartIntervalLimiter {
   }
 }
 
+function buildUrl(query) {
+  const url = new URL(CONFIG.endpointExternalPath, CONFIG.baseUrl);
+  for (const [k, v] of Object.entries(query)) url.searchParams.set(k, v);
+  return url.toString();
+}
+
 async function runUpstreamCase(testCase) {
-  const url = `${CONFIG.baseUrl}/protocol/${encodeURIComponent(testCase.slug)}`;
+  const url = buildUrl(testCase.query);
   const startedAt = new Date().toISOString();
   const started = performance.now();
   let res;
@@ -1167,7 +1159,7 @@ async function runUpstreamCase(testCase) {
     return {
       case: testCase.case,
       kind: testCase.kind,
-      slug: testCase.slug,
+      query: testCase.query,
       url,
       started_at: startedAt,
       expected_http_status: testCase.expectedStatuses,
@@ -1175,10 +1167,9 @@ async function runUpstreamCase(testCase) {
       status_text: null,
       latency_ms: round(performance.now() - started, 3),
       ok: false,
-      protocol_or_chain: null,
-      tvl_usd: null,
-      tvl_date: null,
-      tvl_points: null,
+      base: null,
+      date: null,
+      rate_eur: null,
       raw_body: null,
       raw_body_truncated: false,
       response_bytes: 0,
@@ -1194,7 +1185,7 @@ async function runUpstreamCase(testCase) {
   const base = {
     case: testCase.case,
     kind: testCase.kind,
-    slug: testCase.slug,
+    query: testCase.query,
     url,
     started_at: startedAt,
     expected_http_status: testCase.expectedStatuses,
@@ -1210,19 +1201,14 @@ async function runUpstreamCase(testCase) {
 
   if (testCase.kind === 'negative') {
     let parsedError = null;
-    try {
-      parsedError = JSON.parse(trimmed);
-    } catch {
-      // Plain-text error body such as "Protocol not found".
-    }
+    try { parsedError = JSON.parse(trimmed); } catch { /* plain-text or JSON */ }
     const ok = testCase.expectedStatuses.includes(res.status);
     return {
       ...base,
       ok,
-      protocol_or_chain: null,
-      tvl_usd: null,
-      tvl_date: null,
-      tvl_points: null,
+      base: parsedError?.base ?? null,
+      date: parsedError?.date ?? null,
+      rate_eur: null,
       error_body: parsedError ?? trimmed,
       error: ok ? null : `expected HTTP ${testCase.expectedStatuses.join(' or ')}, got ${res.status}`,
     };
@@ -1230,38 +1216,31 @@ async function runUpstreamCase(testCase) {
 
   let parsed = null;
   let parseError = null;
-  try {
-    parsed = JSON.parse(trimmed);
-  } catch (error) {
-    parseError = error instanceof Error ? error.message : String(error);
-  }
+  try { parsed = JSON.parse(trimmed); } catch (error) { parseError = error instanceof Error ? error.message : String(error); }
 
-  const tvlPoints = Array.isArray(parsed?.tvl) ? parsed.tvl : null;
-  const lastPoint = tvlPoints && tvlPoints.length > 0 ? tvlPoints[tvlPoints.length - 1] : null;
-  const numericValue = typeof lastPoint?.totalLiquidityUSD === 'number'
-    ? lastPoint.totalLiquidityUSD
-    : null;
-  const finitePositive = typeof numericValue === 'number' && Number.isFinite(numericValue) && numericValue > 0;
-  const protocolName = typeof parsed?.name === 'string' && parsed.name.trim().length > 0 ? parsed.name : null;
-  const ok = res.status === 200 && parsed !== null && protocolName !== null && tvlPoints !== null && tvlPoints.length > 0 && finitePositive;
+  const rateEur = parsed?.rates?.EUR;
+  const validRate = typeof rateEur === 'number' && Number.isFinite(rateEur) && rateEur > 0 && rateEur < 100;
+  const validBase = parsed?.base === 'USD';
+  const validDate = typeof parsed?.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.date);
+  const validAmount = parsed?.amount === 1 || parsed?.amount === 1.0;
+  const ok = res.status === 200 && parsed !== null && validBase && validRate && validDate && validAmount;
 
   let error = null;
   if (!ok) {
     if (res.status !== 200) error = `expected HTTP 200, got ${res.status}`;
-    else if (parsed === null) error = `expected a JSON object, parse error: ${parseError ?? 'unknown'}`;
-    else if (protocolName === null) error = 'response has no non-empty string "name"';
-    else if (!Array.isArray(parsed.tvl)) error = 'response has no "tvl" array';
-    else if (parsed.tvl.length === 0) error = 'response "tvl" array is empty';
-    else error = `last tvl point has no finite positive totalLiquidityUSD: ${JSON.stringify(lastPoint)}`;
+    else if (parsed === null) error = `expected JSON object, parse error: ${parseError ?? 'unknown'}`;
+    else if (!validBase) error = `expected base "USD", got ${JSON.stringify(parsed.base)}`;
+    else if (!validAmount) error = `expected amount 1.0, got ${JSON.stringify(parsed.amount)}`;
+    else if (!validDate) error = `expected date YYYY-MM-DD, got ${JSON.stringify(parsed.date)}`;
+    else error = `expected finite positive rates.EUR < 100, got ${JSON.stringify(rateEur)}`;
   }
 
   return {
     ...base,
     ok,
-    protocol_or_chain: protocolName,
-    tvl_usd: finitePositive ? numericValue : null,
-    tvl_date: typeof lastPoint?.date === 'number' ? lastPoint.date : null,
-    tvl_points: tvlPoints ? tvlPoints.length : null,
+    base: parsed?.base ?? null,
+    date: parsed?.date ?? null,
+    rate_eur: validRate ? rateEur : (typeof rateEur === 'number' ? rateEur : null),
     error,
   };
 }
@@ -1286,18 +1265,9 @@ function summarizeBenchmark(results) {
 
 async function runBenchmark() {
   const cases = [
-    ...CONFIG.positiveSlugs.map((slug, i) => ({
-      case: i + 1,
-      kind: 'positive',
-      slug,
-      expectedStatuses: [200],
-    })),
-    {
-      case: CONFIG.positiveSlugs.length + 1,
-      kind: 'negative',
-      slug: CONFIG.negativeSlug,
-      expectedStatuses: [400, 404],
-    },
+    { case: 1, kind: 'positive', label: 'USD->EUR (1)', query: CONFIG.query, expectedStatuses: [200] },
+    { case: 2, kind: 'positive', label: 'USD->EUR (2)', query: CONFIG.query, expectedStatuses: [200] },
+    { case: 3, kind: 'negative', label: 'USD->ZZZ (invalid)', query: CONFIG.negativeQuery, expectedStatuses: [404] },
   ];
 
   const limiter = new StartIntervalLimiter(CONFIG.minRequestIntervalMs);
@@ -1313,10 +1283,10 @@ async function runBenchmark() {
     const status = result.http_status === null ? 'ERR ' : String(result.http_status).padEnd(3);
     const value = result.kind === 'negative'
       ? `body=${JSON.stringify(result.error_body ?? result.raw_body)}`
-      : `tvl_usd=${result.tvl_usd ?? 'null'}`;
+      : `rate_eur=${result.rate_eur ?? 'null'} base=${result.base ?? 'null'} date=${result.date ?? 'null'}`;
     const note = result.error ? `  <- ${result.error}` : '';
     console.log(
-      `  [${String(result.case).padStart(2)}/${cases.length}] ${tag} ${result.slug.padEnd(30)} HTTP ${status} ${String(result.latency_ms).padStart(9)} ms  ${value}${note}`,
+      `  [${String(result.case).padStart(2)}/${cases.length}] ${tag} ${testCase.label.padEnd(20)} HTTP ${status} ${String(result.latency_ms).padStart(9)} ms  ${value}${note}`,
     );
   }
 
@@ -1332,7 +1302,7 @@ function printCheck(ok, label, detail = '') {
 }
 
 async function main() {
-  console.log(`MKM DeFiLlama TVL Intelligence — verification harness (Node ${process.version})`);
+  console.log(`MKM ECB Foreign Exchange Oracle — verification harness (Node ${process.version})`);
   console.log(`Workspace: ${ROOT}`);
 
   await mkdir(EVIDENCE_DIR, { recursive: true });
@@ -1376,7 +1346,7 @@ async function main() {
 
   // 4. Evidence: upstream live test
   const upstreamEvidence = {
-    schema: 'mkm-defillama-tvl-intel/upstream-live-test/v1',
+    schema: 'mkm-defillama-tvl-intel/upstream-live-test/v2',
     mission: 'Mission 14 (Web3 Native and DeFi) — Track 01 (Miners / Providers)',
     intent: CONFIG.intent,
     miner_slug: CONFIG.slug,
@@ -1389,16 +1359,15 @@ async function main() {
     },
     upstream: {
       base_url: CONFIG.baseUrl,
-      endpoint_template: `${CONFIG.baseUrl}/protocol/{slug}`,
+      endpoint_template: `${CONFIG.baseUrl}/latest?from=USD&to=EUR`,
       auth: 'none',
       extraction: {
-        protocol_or_chain: 'name',
-        tvl_usd: 'tvl[].totalLiquidityUSD',
-        reduce: 'last',
+        rate: 'rates.EUR',
+        unit: 'EUR per USD',
       },
-      positive_slugs: CONFIG.positiveSlugs,
-      negative_slug: CONFIG.negativeSlug,
-      negative_expected_status: [400, 404],
+      positive_query: CONFIG.query,
+      negative_query: CONFIG.negativeQuery,
+      negative_expected_status: [404],
       request_timeout_ms: CONFIG.requestTimeoutMs,
       rate_limit_guardrail: {
         max_requests_per_sec: CONFIG.maxRequestsPerSec,
@@ -1416,7 +1385,7 @@ async function main() {
   const allPassed = schemaValid && profileOk && slugCheck.registered === true && canonical.ok === true && intentContract.ok === true && benchmarkSummary.all_passed;
 
   const report = {
-    schema: 'mkm-defillama-tvl-intel/verification-report/v1',
+    schema: 'mkm-defillama-tvl-intel/verification-report/v2',
     mission: 'Mission 14 (Web3 Native and DeFi) — Track 01 (Miners / Providers)',
     intent: CONFIG.intent,
     miner_slug: CONFIG.slug,
@@ -1498,14 +1467,14 @@ async function main() {
   );
   printCheck(
     intentContract.ok === true,
-    `intent contract exposes protocol input and scored tvl_usd output`,
+    `intent contract exposes currency input and scored rate output`,
     intentContract.ok
-      ? `input protocol (required string), output tvl_usd (scored number)`
+      ? `input currency (required string), output rate (scored number, EUR per USD)`
       : intentContract.error ?? JSON.stringify(intentContract.checks),
   );
   printCheck(
     benchmarkSummary.all_passed,
-    'upstream live benchmark (9 real protocols + 1 negative control)',
+    'upstream live benchmark (2 USD->EUR + 1 negative control)',
     `${benchmarkSummary.passed}/${benchmarkSummary.total} cases passed; latency mean ${benchmarkSummary.latency_ms.all_cases.mean_ms} ms, median ${benchmarkSummary.latency_ms.all_cases.median_ms} ms, p95 ${benchmarkSummary.latency_ms.all_cases.p95_ms} ms, max ${benchmarkSummary.latency_ms.all_cases.max_ms} ms`,
   );
 

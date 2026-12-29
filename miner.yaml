@@ -2,9 +2,9 @@ version: "1"
 kind: miner
 slug: mkm-defillama-tvl-intel
 protocol: generic
-name: "MKM DeFiLlama TVL Intelligence"
-description: "Deterministic live Total Value Locked (TVL) in USD for DeFi protocols from DeFiLlama's public API: returns a JSON object with protocol_or_chain and tvl_usd read from the latest point of the protocol's TVL history."
-base_url: https://api.llama.fi
+name: "MKM ECB Foreign Exchange Oracle"
+description: "Deterministic live USD/EUR mid-market exchange rate from the European Central Bank daily reference series via the keyless Frankfurter public API: returns a tiny JSON object with amount, base, date and rates.EUR (EUR per 1 USD), read directly into the FX_NOW_EUR scored rate."
+base_url: https://api.frankfurter.app
 
 auth:
   type: none
@@ -15,86 +15,80 @@ circuit_threshold: 5
 circuit_cooldown_seconds: 30
 
 endpoints:
-  - path: /tvl
-    external_path: /protocol/{slug}
+  - path: /latest
+    external_path: /latest
     method: GET
     description: >-
-      Current Total Value Locked (TVL) in USD for one DeFi protocol, read live
-      from DeFiLlama's public protocol endpoint. Pass the protocol's canonical
-      DeFiLlama slug as the required path parameter "slug" (for example aave,
-      lido, uniswap, eigenlayer, sky, compound-finance, curve-dex, pendle,
-      ethena, morpho). Returns a JSON object with the protocol display name in
-      "name" and a chronological historical TVL series in "tvl"; each point has
-      a Unix timestamp "date" and "totalLiquidityUSD". The answer tvl_usd is the
-      last (most recent) totalLiquidityUSD value, unrounded. Unknown protocol
-      slugs return HTTP 400.
+      Latest European Central Bank reference mid-market foreign-exchange rate
+      from Frankfurter. Always call with query parameters from=USD and to=EUR
+      to get how many euros one US dollar buys. The response is a small JSON
+      object with amount (1.0), base ("USD"), date (ECB reference date in
+      YYYY-MM-DD format) and rates containing EUR (the number of EUR per 1 USD).
+      Do not invert the rate. Unsupported currency codes return HTTP 404.
     intents:
-      - TVL_LOOKUP_GENERAL
+      - FX_NOW_EUR
     params:
-      path:
+      query:
         required:
-          - name: slug
+          - name: from
             type: string
             intents: ["*"]
             description: >-
-              Canonical DeFiLlama protocol slug in lower case with hyphens, e.g.
-              aave, lido, uniswap, eigenlayer, sky, compound-finance, curve-dex,
-              pendle, ethena, morpho, aave-v3. Pass the canonical slug, not the
-              protocol's display name.
+              Base currency ISO 4217 code: the currency being converted from.
+              Always USD for FX_NOW_EUR.
+          - name: to
+            type: string
+            intents: ["*"]
+            description: >-
+              Quote currency ISO 4217 code: the currency being converted into.
+              Always EUR for FX_NOW_EUR.
 
 input_schema:
   type: object
-  required: ["slug"]
+  required: ["from", "to"]
   properties:
-    slug:
+    from:
       type: string
-      description: >-
-        Canonical DeFiLlama protocol slug in lower case with hyphens, e.g. aave,
-        lido, uniswap, eigenlayer, sky, compound-finance, curve-dex, pendle,
-        ethena, morpho, aave-v3.
+      description: Base currency ISO 4217 code; always USD for FX_NOW_EUR.
+    to:
+      type: string
+      description: Quote currency ISO 4217 code; always EUR for FX_NOW_EUR.
 
 output_schema:
   type: object
   properties:
-    protocol_or_chain:
+    amount:
+      type: number
+      description: Always 1.0 for /latest.
+    base:
       type: string
-      description: >-
-        Protocol display name returned by DeFiLlama in the response's name field.
-    tvl_usd:
-      type: [number, "null"]
-      description: >-
-        Current Total Value Locked in USD: the last (most recent)
-        totalLiquidityUSD value in DeFiLlama's tvl history array, unrounded.
+      description: Echo of the base currency code (USD).
+    date:
+      type: string
+      description: ECB reference date in YYYY-MM-DD format.
+    rates:
+      type: object
+      description: Map of quote currency code to rate per 1 unit of base.
+      properties:
+        EUR:
+          type: number
+          description: Current USD/EUR mid-market rate (EUR per 1 USD).
 
 intent_mapping:
-  TVL_LOOKUP_GENERAL:
-    endpoint: /tvl
+  FX_NOW_EUR:
+    endpoint: /latest
     input:
-      slug:
-        from: protocol
-        how: >-
-          Convert the DeFi protocol name to its canonical DeFiLlama slug in
-          lower case with hyphens: Aave -> aave, Lido -> lido, Uniswap ->
-          uniswap, EigenLayer -> eigenlayer, Sky or MakerDAO -> sky, Compound
-          Finance or Compound -> compound-finance, Curve or Curve DEX ->
-          curve-dex, Pendle -> pendle, Ethena -> ethena, Morpho -> morpho, Aave
-          V3 -> aave-v3, Balancer -> balancer. Pass only the slug, with no
-          spaces.
+      from: { from: const, value: USD }
+      to: { from: const, value: EUR }
     output:
-      protocol_or_chain:
-        path: name
+      rate:
+        path: "rates.EUR"
+        unit: "EUR per USD"
         how: >-
-          Read the protocol display name from the top-level name field (for
-          example Aave, Lido, Uniswap, Sky, Compound Finance, Curve DEX, Pendle,
-          Ethena, Morpho).
-      tvl_usd:
-        path: "tvl[].totalLiquidityUSD"
-        reduce: last
-        how: >-
-          Select totalLiquidityUSD from every point in the chronological tvl
-          history array and take the last (most recent) value; report it
-          unrounded in US dollars without dividing by 1e9.
+          Read rates.EUR from the JSON object: the number of euros one US
+          dollar buys at the latest ECB reference rate. Report it unrounded in
+          EUR per USD; do not invert it.
 
 semantics:
   supported_intents:
-    - TVL_LOOKUP_GENERAL
+    - FX_NOW_EUR
