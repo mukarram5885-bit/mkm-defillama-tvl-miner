@@ -10,14 +10,16 @@
  *      including the Anjoman validator's requirement that protocol: generic
  *      declares top-level input_schema and output_schema.
  *   2. Asserts the exact Mission 14 profile (identity, operational settings,
- *      limitation, endpoint contract, top-level JSON Schemas, intent_mapping,
- *      semantics).
- *   3. Confirms the slug is unused on the devnode.
+ *      endpoint contract, top-level JSON Schemas, intent_mapping, semantics).
+ *   3. Confirms the slug is registered to miner 7651 on the devnode.
  *   4. Calls isCanonicalIntent("TVL_LOOKUP_GENERAL") on the Sepolia Diamond.
  *   5. Confirms the live intent contract (required input `protocol`, scored
  *      output `tvl_usd`).
- *   6. Benchmarks 9 live protocol slugs + 1 negative slug against
- *      https://api.llama.fi/tvl/{slug}, pacing requests below 2 req/s.
+ *   6. Benchmarks 9 public-corpus protocol slugs + 1 negative slug against
+ *      https://api.llama.fi/protocol/{slug}, reading the latest
+ *      tvl[].totalLiquidityUSD value, pacing requests at 10 req/s.
+ *      curve-dex is excluded from the paced run because /protocol/curve-dex
+ *      streams ~75 MB and its failures can spill over into later cases.
  *   7. Writes evidence/upstream_live_test.json and evidence/verification_report.json.
  *   8. Prints the 0x-prefixed SHA-256 of the raw miner.yaml bytes.
  *
@@ -41,20 +43,26 @@ const REPORT_EVIDENCE_PATH = join(EVIDENCE_DIR, 'verification_report.json');
 
 const CONFIG = {
   slug: 'mkm-defillama-tvl-intel',
+  registrationId: 7651,
+  minerAddress: '0xd109a7b307ded97b302a7db280c21ebac5c0c008',
   name: 'MKM DeFiLlama TVL Intelligence',
   description:
-    'Deterministic protocol Total Value Locked (TVL) in USD from DeFiLlama public API with rate-limit and cache guardrails.',
+    "Deterministic live Total Value Locked (TVL) in USD for DeFi protocols from DeFiLlama's public API: returns a JSON object with protocol_or_chain and tvl_usd read from the latest point of the protocol's TVL history.",
   baseUrl: 'https://api.llama.fi',
   intent: 'TVL_LOOKUP_GENERAL',
   devnode: 'https://devnode.telegraphprotocol.com',
   diamond: '0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b',
   rpc: 'https://ethereum-sepolia-rpc.publicnode.com',
-  positiveSlugs: ['aave', 'lido', 'uniswap', 'makerdao', 'eigenlayer', 'ethena', 'morpho', 'pendle', 'curve-dex'],
+  // 9 of the 10 protocol slugs in the TVL_LOOKUP_GENERAL public corpus.
+  // curve-dex is excluded from the paced run: /protocol/curve-dex streams ~75 MB
+  // (28.9 s standalone) and in repeated runs it stalled or disrupted the next
+  // cases, so its behavior is documented in README limitations instead.
+  positiveSlugs: ['aave', 'lido', 'eigenlayer', 'uniswap', 'sky', 'compound-finance', 'pendle', 'ethena', 'morpho'],
   negativeSlug: 'nonexistent-protocol-xyz-999',
-  maxRequestsPerSec: 2,
-  // 2 req/s = one request every 500 ms; 550 ms adds a 10% safety margin.
-  minRequestIntervalMs: 550,
-  requestTimeoutMs: 45000,
+  maxRequestsPerSec: 10,
+  // 10 req/s = one request every 100 ms; 110 ms adds a 10% safety margin.
+  minRequestIntervalMs: 110,
+  requestTimeoutMs: 60000,
 };
 
 const USER_AGENT = 'mkm-defillama-tvl-intel-verifier/1.0 (+Telegraph Mission 14 Track 01)';
@@ -710,8 +718,6 @@ function runProfileChecks(root) {
   const mapping = isObj(safeRoot.intent_mapping) && isObj(safeRoot.intent_mapping[CONFIG.intent])
     ? safeRoot.intent_mapping[CONFIG.intent]
     : {};
-  const lim = Array.isArray(safeRoot.limitations) ? safeRoot.limitations[0] : undefined;
-  const safeLim = isObj(lim) ? lim : {};
   const requiredParam = Array.isArray(safeEp.params?.path?.required) ? safeEp.params.path.required[0] : undefined;
   const safeParam = isObj(requiredParam) ? requiredParam : {};
   const inputSchema = isObj(safeRoot.input_schema) ? safeRoot.input_schema : {};
@@ -730,7 +736,6 @@ function runProfileChecks(root) {
     'cache_ttl_sec',
     'circuit_threshold',
     'circuit_cooldown_seconds',
-    'limitations',
     'endpoints',
     'input_schema',
     'output_schema',
@@ -739,38 +744,26 @@ function runProfileChecks(root) {
   ];
   const expectedEpKeys = ['path', 'external_path', 'method', 'description', 'intents', 'params'];
 
-  add('top-level keys are exactly the 18 specified fields', sameSet(Object.keys(safeRoot), expectedRootKeys), expectedRootKeys, Object.keys(safeRoot));
+  add('top-level keys are exactly the 17 specified fields', sameSet(Object.keys(safeRoot), expectedRootKeys), expectedRootKeys, Object.keys(safeRoot));
   add('version is the string "1"', safeRoot.version === '1', '1', safeRoot.version);
   add('kind is miner', safeRoot.kind === 'miner', 'miner', safeRoot.kind);
   add('slug is mkm-defillama-tvl-intel', safeRoot.slug === CONFIG.slug, CONFIG.slug, safeRoot.slug);
   add('protocol is generic', safeRoot.protocol === 'generic', 'generic', safeRoot.protocol);
   add('name matches the brief', safeRoot.name === CONFIG.name, CONFIG.name, safeRoot.name);
-  add('description matches the brief', safeRoot.description === CONFIG.description, CONFIG.description, safeRoot.description);
+  add('description matches the revised object-answer description', safeRoot.description === CONFIG.description, CONFIG.description, safeRoot.description);
   add('base_url is https://api.llama.fi', safeRoot.base_url === CONFIG.baseUrl, CONFIG.baseUrl, safeRoot.base_url);
   add('auth is exactly { type: none }', sameJson(safeRoot.auth, { type: 'none' }), { type: 'none' }, safeRoot.auth);
-  add('rate_limit_per_sec is 2', safeRoot.rate_limit_per_sec === 2, 2, safeRoot.rate_limit_per_sec);
+  add('rate_limit_per_sec is 10', safeRoot.rate_limit_per_sec === 10, 10, safeRoot.rate_limit_per_sec);
   add('cache_ttl_sec is 30', safeRoot.cache_ttl_sec === 30, 30, safeRoot.cache_ttl_sec);
   add('circuit_threshold is 5', safeRoot.circuit_threshold === 5, 5, safeRoot.circuit_threshold);
   add('circuit_cooldown_seconds is 30', safeRoot.circuit_cooldown_seconds === 30, 30, safeRoot.circuit_cooldown_seconds);
 
-  add('limitations has exactly one entry', Array.isArray(safeRoot.limitations) && safeRoot.limitations.length === 1, 1, Array.isArray(safeRoot.limitations) ? safeRoot.limitations.length : null);
-  add(
-    'limitation code is UPSTREAM_RATE_LIMIT with a non-empty message',
-    safeLim.code === 'UPSTREAM_RATE_LIMIT' && nonEmptyStr(safeLim.message),
-    { code: 'UPSTREAM_RATE_LIMIT', message: 'non-empty string' },
-    { code: safeLim.code, message: safeLim.message },
-  );
-  add(
-    'limitation declares property=rate, value_num=2, window_seconds=1',
-    safeLim.property === 'rate' && safeLim.value_num === 2 && safeLim.window_seconds === 1,
-    { property: 'rate', value_num: 2, window_seconds: 1 },
-    { property: safeLim.property, value_num: safeLim.value_num, window_seconds: safeLim.window_seconds },
-  );
+  add('limitations block is removed (no 2 req/s upstream limitation declared)', safeRoot.limitations === undefined, 'absent', safeRoot.limitations);
 
   add('endpoints has exactly one endpoint', Array.isArray(safeRoot.endpoints) && safeRoot.endpoints.length === 1, 1, Array.isArray(safeRoot.endpoints) ? safeRoot.endpoints.length : null);
   add('endpoint keys are exactly the six specified fields', sameSet(Object.keys(safeEp), expectedEpKeys), expectedEpKeys, Object.keys(safeEp));
   add('endpoint path is /tvl', safeEp.path === '/tvl', '/tvl', safeEp.path);
-  add('endpoint external_path is /tvl/{slug}', safeEp.external_path === '/tvl/{slug}', '/tvl/{slug}', safeEp.external_path);
+  add('endpoint external_path is /protocol/{slug}', safeEp.external_path === '/protocol/{slug}', '/protocol/{slug}', safeEp.external_path);
   add('endpoint method is GET', safeEp.method === 'GET', 'GET', safeEp.method);
   add('endpoint intents is exactly [TVL_LOOKUP_GENERAL]', sameJson(safeEp.intents, [CONFIG.intent]), [CONFIG.intent], safeEp.intents);
   add('endpoint description is a clear non-empty string', nonEmptyStr(safeEp.description) && safeEp.description.length >= 80, '>= 80 chars', safeEp.description);
@@ -803,16 +796,25 @@ function runProfileChecks(root) {
     { type: 'object', required: ['slug'], properties: { slug: { type: 'string', description: 'non-empty string' } } },
     inputSchema,
   );
+  const tvlSchemaType = outputSchema.properties?.tvl_usd?.type;
+  const tvlSchemaAllowsNumber = tvlSchemaType === 'number'
+    || (Array.isArray(tvlSchemaType) && tvlSchemaType.includes('number'));
   add(
-    'output_schema is a JSON Schema object with required numeric tvl_usd',
+    'output_schema is a JSON Schema object documenting protocol_or_chain and nullable numeric tvl_usd',
     outputSchema.type === 'object'
-      && Array.isArray(outputSchema.required)
-      && outputSchema.required.includes('tvl_usd')
       && isObj(outputSchema.properties)
-      && sameJson(Object.keys(outputSchema.properties), ['tvl_usd'])
-      && outputSchema.properties.tvl_usd?.type === 'number'
+      && sameSet(Object.keys(outputSchema.properties), ['protocol_or_chain', 'tvl_usd'])
+      && outputSchema.properties.protocol_or_chain?.type === 'string'
+      && nonEmptyStr(outputSchema.properties.protocol_or_chain?.description)
+      && tvlSchemaAllowsNumber
       && nonEmptyStr(outputSchema.properties.tvl_usd?.description),
-    { type: 'object', required: ['tvl_usd'], properties: { tvl_usd: { type: 'number', description: 'non-empty string' } } },
+    {
+      type: 'object',
+      properties: {
+        protocol_or_chain: { type: 'string', description: 'non-empty string' },
+        tvl_usd: { type: ['number', 'null'], description: 'non-empty string' },
+      },
+    },
     outputSchema,
   );
 
@@ -828,12 +830,18 @@ function runProfileChecks(root) {
     mapping.input,
   );
   add(
-    'intent_mapping output maps tvl_usd from $ with guidance',
+    'intent_mapping output maps protocol_or_chain from name and tvl_usd from tvl[].totalLiquidityUSD with reduce last',
     isObj(mapping.output)
-      && sameJson(Object.keys(mapping.output), ['tvl_usd'])
-      && mapping.output.tvl_usd?.path === '$'
+      && sameSet(Object.keys(mapping.output), ['protocol_or_chain', 'tvl_usd'])
+      && mapping.output.protocol_or_chain?.path === 'name'
+      && nonEmptyStr(mapping.output.protocol_or_chain?.how)
+      && mapping.output.tvl_usd?.path === 'tvl[].totalLiquidityUSD'
+      && mapping.output.tvl_usd?.reduce === 'last'
       && nonEmptyStr(mapping.output.tvl_usd?.how),
-    { tvl_usd: { path: '$', how: 'non-empty string' } },
+    {
+      protocol_or_chain: { path: 'name', how: 'non-empty string' },
+      tvl_usd: { path: 'tvl[].totalLiquidityUSD', reduce: 'last', how: 'non-empty string' },
+    },
     mapping.output,
   );
   add(
@@ -916,44 +924,64 @@ async function fetchWithRetry(url, options = {}, attempts = 3) {
 }
 
 // ---------------------------------------------------------------------------
-// Live check: slug availability on the devnode
+// Live check: slug is registered to miner 7651 on the devnode
 // ---------------------------------------------------------------------------
 
-async function checkSlugAvailability() {
+async function checkSlugRegistration() {
   const url = `${CONFIG.devnode}/engine/validator/v1/miners/${CONFIG.slug}`;
   const res = await fetchWithRetry(
     url,
     { headers: { Accept: 'application/json' }, timeoutMs: 20000 },
     3,
   );
-  let body = res.text.trim();
-  let json = null;
+  const rawBody = res.text.trim();
+  let body = null;
   try {
-    json = JSON.parse(body);
+    body = JSON.parse(rawBody);
   } catch {
     // Keep raw text for the evidence record.
   }
-  const unused = res.status === 404 && json?.error === 'miner not found';
+  const miner = body?.miner ?? null;
+  const observed = miner
+    ? {
+        registration_id: Number(miner.RegistrationID),
+        slug: miner.Slug ?? null,
+        miner_address: miner.MinerAddress ?? null,
+        activation_status: miner.ActivationStatus ?? null,
+        yaml_hash: miner.YamlHash ?? null,
+      }
+    : null;
+  const registered = res.status === 200
+    && observed !== null
+    && observed.registration_id === CONFIG.registrationId
+    && observed.slug === CONFIG.slug
+    && String(observed.miner_address ?? '').toLowerCase() === CONFIG.minerAddress.toLowerCase();
   return {
     url,
     method: 'GET',
     http_status: res.status,
-    body: json ?? body,
-    expected: { http_status: 404, body: { error: 'miner not found' } },
-    unused,
+    body: body ?? rawBody,
+    expected: {
+      http_status: 200,
+      registration_id: CONFIG.registrationId,
+      slug: CONFIG.slug,
+      miner_address: CONFIG.minerAddress,
+    },
+    observed,
+    registered,
     latency_ms: res.latencyMs,
     attempts: res.attempts,
     checked_at: new Date().toISOString(),
   };
 }
 
-async function checkSlugAvailabilitySafe() {
+async function checkSlugRegistrationSafe() {
   try {
-    return await checkSlugAvailability();
+    return await checkSlugRegistration();
   } catch (error) {
     return {
       url: `${CONFIG.devnode}/engine/validator/v1/miners/${CONFIG.slug}`,
-      unused: false,
+      registered: false,
       error: error instanceof Error ? error.message : String(error),
     };
   }
@@ -1116,10 +1144,8 @@ class StartIntervalLimiter {
   }
 }
 
-const PLAIN_NUMBER_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
-
 async function runUpstreamCase(testCase) {
-  const url = `${CONFIG.baseUrl}/tvl/${encodeURIComponent(testCase.slug)}`;
+  const url = `${CONFIG.baseUrl}/protocol/${encodeURIComponent(testCase.slug)}`;
   const startedAt = new Date().toISOString();
   const started = performance.now();
   let res;
@@ -1149,7 +1175,10 @@ async function runUpstreamCase(testCase) {
       status_text: null,
       latency_ms: round(performance.now() - started, 3),
       ok: false,
+      protocol_or_chain: null,
       tvl_usd: null,
+      tvl_date: null,
+      tvl_points: null,
       raw_body: null,
       raw_body_truncated: false,
       response_bytes: 0,
@@ -1190,29 +1219,49 @@ async function runUpstreamCase(testCase) {
     return {
       ...base,
       ok,
+      protocol_or_chain: null,
       tvl_usd: null,
+      tvl_date: null,
+      tvl_points: null,
       error_body: parsedError ?? trimmed,
       error: ok ? null : `expected HTTP ${testCase.expectedStatuses.join(' or ')}, got ${res.status}`,
     };
   }
 
-  const numericFormat = PLAIN_NUMBER_RE.test(trimmed);
-  const numericValue = numericFormat ? Number(trimmed) : null;
-  const finitePositive = numericFormat && Number.isFinite(numericValue) && numericValue > 0;
-  const ok = res.status === 200 && finitePositive;
+  let parsed = null;
+  let parseError = null;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch (error) {
+    parseError = error instanceof Error ? error.message : String(error);
+  }
+
+  const tvlPoints = Array.isArray(parsed?.tvl) ? parsed.tvl : null;
+  const lastPoint = tvlPoints && tvlPoints.length > 0 ? tvlPoints[tvlPoints.length - 1] : null;
+  const numericValue = typeof lastPoint?.totalLiquidityUSD === 'number'
+    ? lastPoint.totalLiquidityUSD
+    : null;
+  const finitePositive = typeof numericValue === 'number' && Number.isFinite(numericValue) && numericValue > 0;
+  const protocolName = typeof parsed?.name === 'string' && parsed.name.trim().length > 0 ? parsed.name : null;
+  const ok = res.status === 200 && parsed !== null && protocolName !== null && tvlPoints !== null && tvlPoints.length > 0 && finitePositive;
 
   let error = null;
   if (!ok) {
     if (res.status !== 200) error = `expected HTTP 200, got ${res.status}`;
-    else if (!numericFormat) error = `expected a plain numeric body, got: ${trimmed.slice(0, 120)}`;
-    else if (!Number.isFinite(numericValue) || numericValue <= 0) error = `expected a finite positive number, got: ${trimmed.slice(0, 120)}`;
+    else if (parsed === null) error = `expected a JSON object, parse error: ${parseError ?? 'unknown'}`;
+    else if (protocolName === null) error = 'response has no non-empty string "name"';
+    else if (!Array.isArray(parsed.tvl)) error = 'response has no "tvl" array';
+    else if (parsed.tvl.length === 0) error = 'response "tvl" array is empty';
+    else error = `last tvl point has no finite positive totalLiquidityUSD: ${JSON.stringify(lastPoint)}`;
   }
 
   return {
     ...base,
     ok,
+    protocol_or_chain: protocolName,
     tvl_usd: finitePositive ? numericValue : null,
-    tvl_raw: numericFormat ? trimmed : null,
+    tvl_date: typeof lastPoint?.date === 'number' ? lastPoint.date : null,
+    tvl_points: tvlPoints ? tvlPoints.length : null,
     error,
   };
 }
@@ -1316,7 +1365,7 @@ async function main() {
 
   // 2. Live network checks (slug, canonical intent, intent contract)
   const [slugCheck, canonical, intentContract] = await Promise.all([
-    checkSlugAvailabilitySafe(),
+    checkSlugRegistrationSafe(),
     checkCanonicalIntentSafe(),
     checkIntentContractSafe(),
   ]);
@@ -1340,8 +1389,13 @@ async function main() {
     },
     upstream: {
       base_url: CONFIG.baseUrl,
-      endpoint_template: `${CONFIG.baseUrl}/tvl/{slug}`,
+      endpoint_template: `${CONFIG.baseUrl}/protocol/{slug}`,
       auth: 'none',
+      extraction: {
+        protocol_or_chain: 'name',
+        tvl_usd: 'tvl[].totalLiquidityUSD',
+        reduce: 'last',
+      },
       positive_slugs: CONFIG.positiveSlugs,
       negative_slug: CONFIG.negativeSlug,
       negative_expected_status: [400, 404],
@@ -1349,7 +1403,7 @@ async function main() {
       rate_limit_guardrail: {
         max_requests_per_sec: CONFIG.maxRequestsPerSec,
         min_interval_between_request_starts_ms: CONFIG.minRequestIntervalMs,
-        execution: 'sequential; each request starts at least 550 ms after the previous start (2 req/s plus a 10% safety margin)',
+        execution: `sequential; each request starts at least ${CONFIG.minRequestIntervalMs} ms after the previous start (${CONFIG.maxRequestsPerSec} req/s plus a 10% safety margin)`,
       },
       client_cache: 'disabled per request (Cache-Control: no-cache, fetch cache: no-store)',
     },
@@ -1359,7 +1413,7 @@ async function main() {
   await writeFile(UPSTREAM_EVIDENCE_PATH, `${JSON.stringify(upstreamEvidence, null, 2)}\n`, 'utf8');
 
   // 5. Evidence: consolidated verification report
-  const allPassed = schemaValid && profileOk && slugCheck.unused === true && canonical.ok === true && intentContract.ok === true && benchmarkSummary.all_passed;
+  const allPassed = schemaValid && profileOk && slugCheck.registered === true && canonical.ok === true && intentContract.ok === true && benchmarkSummary.all_passed;
 
   const report = {
     schema: 'mkm-defillama-tvl-intel/verification-report/v1',
@@ -1400,7 +1454,7 @@ async function main() {
       },
     },
     profile_checks: profile,
-    slug_availability: slugCheck,
+    slug_registration: slugCheck,
     onchain_canonical_intent: canonical,
     intent_contract: intentContract,
     upstream_live_test: {
@@ -1429,11 +1483,11 @@ async function main() {
     console.log(`       profile failure: ${check.name} | expected=${JSON.stringify(check.expected)} actual=${JSON.stringify(check.actual)}`);
   }
   printCheck(
-    slugCheck.unused === true,
-    `slug "${CONFIG.slug}" is unused on devnode`,
-    slugCheck.unused
-      ? `HTTP ${slugCheck.http_status} ${JSON.stringify(slugCheck.body)}`
-      : slugCheck.error ?? `HTTP ${slugCheck.http_status} ${JSON.stringify(slugCheck.body)}`,
+    slugCheck.registered === true,
+    `slug "${CONFIG.slug}" is registered to miner ${CONFIG.registrationId}`,
+    slugCheck.registered
+      ? `HTTP ${slugCheck.http_status}, miner ${slugCheck.observed?.registration_id} (${slugCheck.observed?.miner_address}), status ${slugCheck.observed?.activation_status}, live yaml hash 0x${slugCheck.observed?.yaml_hash}`
+      : slugCheck.error ?? `HTTP ${slugCheck.http_status} ${JSON.stringify(slugCheck.observed ?? slugCheck.body)}`,
   );
   printCheck(
     canonical.ok === true,
