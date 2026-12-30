@@ -1,0 +1,119 @@
+{
+  "schema": "mission-03-institutional-markets/miner-7657-live-status/v2",
+  "mission": "Mission 03 — Institutional Markets — Track 01 (Miners / Providers)",
+  "captured_at": "2026-12-30T03:29:58.562Z",
+  "network": "Sepolia testnet (Telegraph Escrow)",
+  "registration_id": 7657,
+  "miner_slug": "mkm-defillama-tvl-intel",
+  "miner_address": "0xd109a7b307ded97b302a7db280c21ebac5c0c008",
+  "sanitization": {
+    "api_key_present": false,
+    "authorization_header_stored": false,
+    "secrets_removed": true,
+    "notes": "Sanitized snapshot of public Telegraph devnode registry and validation responses. No API key, Authorization header, or credential is stored. Null legacy fields unrelated to active status were omitted."
+  },
+  "endpoints": {
+    "miner": {
+      "url": "https://devnode.telegraphprotocol.com/api/miners/7657",
+      "method": "GET",
+      "fetched_at": "2026-12-30T03:29:59.840Z",
+      "http_status": 200,
+      "latency_ms": 1257.741,
+      "body": {
+        "miner": {
+          "registration_id": 7657,
+          "slug": "mkm-defillama-tvl-intel",
+          "miner_address": "0xd109a7b307ded97b302a7db280c21ebac5c0c008",
+          "activation_status": "active",
+          "yaml_url": "https://raw.githubusercontent.com/mukarram5885-bit/mkm-defillama-tvl-miner/main/miner.yaml",
+          "yaml_hash": "f21af1ed64ffa406b9d70780692a7b78caca1287b5c324861976a3d1dde69a7c",
+          "supported_intents": [
+            "FX_NOW_EUR"
+          ],
+          "fee_address": "0xd109a7b307ded97b302a7db280c21ebac5c0c008",
+          "min_price_usdc": 10000,
+          "warnings": [
+            "FX_NOW_EUR: /latest has no field for required param(s) currency (the request builder maps it)"
+          ],
+          "fetch_attempts": 0,
+          "retrying": false,
+          "registered_at": "2026-12-29T08:01:46Z",
+          "updated_at": "2026-12-29T10:11:52Z",
+          "validation": [
+            {
+              "intent_id": "FX_NOW_EUR",
+              "state": "approved",
+              "basis": "graded",
+              "asked": 1,
+              "answered": 1,
+              "graded": 1,
+              "passed": 1,
+              "decided_at": "2026-12-29T08:03:26Z",
+              "attempts": 1,
+              "routable": true
+            }
+          ]
+        }
+      }
+    },
+    "validation": {
+      "url": "https://devnode.telegraphprotocol.com/api/miners/7657/validation",
+      "method": "GET",
+      "fetched_at": "2026-12-30T03:30:01.058Z",
+      "http_status": 200,
+      "latency_ms": 1215.566,
+      "body": {
+        "registration_id": 7657,
+        "slug": "mkm-defillama-tvl-intel",
+        "activation_status": "active",
+        "mode": "enforce",
+        "intents": [
+          {
+            "intent_id": "FX_NOW_EUR",
+            "state": "approved",
+            "basis": "graded",
+            "asked": 1,
+            "answered": 1,
+            "graded": 1,
+            "passed": 1,
+            "routable": true,
+            "decided_at": "2026-12-29T08:03:26Z",
+            "attempts": 1,
+            "reason": "passed 1 of 1 graded questions; needed 1"
+          }
+        ]
+      }
+    }
+  },
+  "summary": {
+    "activation_status": "active",
+    "supported_intents": [
+      "FX_NOW_EUR"
+    ],
+    "yaml_hash": "f21af1ed64ffa406b9d70780692a7b78caca1287b5c324861976a3d1dde69a7c",
+    "local_miner_yaml_sha256": "f21af1ed64ffa406b9d70780692a7b78caca1287b5c324861976a3d1dde69a7c",
+    "yaml_hash_matches_local": true,
+    "min_price_usdc": 10000,
+    "warnings": [
+      "FX_NOW_EUR: /latest has no field for required param(s) currency (the request builder maps it)"
+    ],
+    "validation_mode": "enforce",
+    "validation_intents": [
+      {
+        "intent_id": "FX_NOW_EUR",
+        "state": "approved",
+        "basis": "graded",
+        "asked": 1,
+        "answered": 1,
+        "graded": 1,
+        "passed": 1,
+        "routable": true,
+        "decided_at": "2026-12-29T08:03:26Z",
+        "attempts": 1,
+        "reason": "passed 1 of 1 graded questions; needed 1"
+      }
+    ],
+    "approved": true,
+    "routable": true
+  }
+}

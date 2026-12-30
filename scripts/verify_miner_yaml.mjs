@@ -1,23 +1,26 @@
 #!/usr/bin/env node
 /**
- * Verification harness for the Track 01 / Mission 14 miner:
- *   slug:   mkm-defillama-tvl-intel
+ * Verification harness for the Mission 03 — Institutional Markets miner:
+ *   miner:  ID 7657 (registered slug: mkm-defillama-tvl-intel)
  *   intent: FX_NOW_EUR
+ *   role:   private-asset NAV / institutional reference FX conversion primitive
  *
  * What it does (Node.js v26.7.0):
  *   1. Parses miner.yaml and validates it against the Telegraph Miner YAML V2
  *      closed-set schema rules from https://anjoman.ai/docs/miners/yaml-config,
  *      including the Anjoman validator's requirement that protocol: generic
  *      declares top-level input_schema and output_schema.
- *   2. Asserts the exact Mission 14 profile (identity, operational settings,
+ *   2. Asserts the exact Mission 03 profile (identity, operational settings,
  *      endpoint contract, top-level JSON Schemas, intent_mapping, semantics).
- *   3. Confirms the slug is registered to miner 7657 on the devnode.
+ *   3. Confirms the registered miner is Miner ID 7657 on the devnode.
  *   4. Calls isCanonicalIntent("FX_NOW_EUR") on the Sepolia Diamond.
  *   5. Confirms the live intent contract (required input `currency`, scored
  *      output `rate` in EUR per USD).
  *   6. Benchmarks two paced calls to
  *      https://api.frankfurter.app/latest?from=USD&to=EUR plus one negative
  *      control (to=ZZZ) at 10 req/s, validating the JSON object and rates.EUR.
+ *      This is the ECB daily reference series exposed by Frankfurter, not a
+ *      live executable bid/ask quote; the evidence records real measured latencies.
  *   7. Writes evidence/upstream_live_test.json and evidence/verification_report.json.
  *   8. Prints the 0x-prefixed SHA-256 of the raw miner.yaml bytes.
  *
@@ -61,7 +64,7 @@ const CONFIG = {
   requestTimeoutMs: 15000,
 };
 
-const USER_AGENT = 'mkm-defillama-tvl-intel-verifier/2.0 (+Telegraph Mission 14 FX_NOW_EUR)';
+const USER_AGENT = 'mkm-defillama-tvl-intel-verifier/3.0 (+Telegraph Mission 03 Institutional Markets FX_NOW_EUR)';
 const EXPECTED_CASE_COUNT = 3;
 
 // ---------------------------------------------------------------------------
@@ -238,7 +241,7 @@ function validateMinerV2(root) {
     if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(root.slug)) {
       err('$.slug', 'must be kebab-case matching ^[a-z0-9]+(-[a-z0-9]+)*$');
     }
-    if (!/[a-z]/.test(root.slug)) err('$.slug', 'must contain at least one letter (digits-only slugs are rejected)');
+    if (!/[a-z]/.test(root.slug)) err('$.slug', 'must contain at least one letter (digits-only slugs are not allowed)');
   }
 
   if (root.name === undefined) err('$', 'name is required');
@@ -701,7 +704,7 @@ function validateMinerV2(root) {
 }
 
 // ---------------------------------------------------------------------------
-// Mission 14 profile assertions (exact contract required by the brief)
+// Mission 03 — Institutional Markets profile assertions (exact contract required by the brief)
 // ---------------------------------------------------------------------------
 
 function runProfileChecks(root) {
@@ -1302,7 +1305,7 @@ function printCheck(ok, label, detail = '') {
 }
 
 async function main() {
-  console.log(`MKM ECB Foreign Exchange Oracle — verification harness (Node ${process.version})`);
+  console.log(`MKM ECB Foreign Exchange Oracle — Mission 03 Institutional Markets verification harness (Node ${process.version})`);
   console.log(`Workspace: ${ROOT}`);
 
   await mkdir(EVIDENCE_DIR, { recursive: true });
@@ -1346,9 +1349,12 @@ async function main() {
 
   // 4. Evidence: upstream live test
   const upstreamEvidence = {
-    schema: 'mkm-defillama-tvl-intel/upstream-live-test/v2',
-    mission: 'Mission 14 (Web3 Native and DeFi) — Track 01 (Miners / Providers)',
+    schema: 'mission-03-institutional-markets/upstream-live-test/v3',
+    mission: 'Mission 03 — Institutional Markets — Track 01 (Miners / Providers)',
+    context: 'Private-asset NAV / institutional reference FX conversion primitive',
+    reference_rate_disclosure: 'ECB daily reference mid-market rate via Frankfurter; published on ECB business days and not an executable bid/ask quote.',
     intent: CONFIG.intent,
+    miner_id: CONFIG.registrationId,
     miner_slug: CONFIG.slug,
     miner_yaml_sha256: sha256,
     generated_at: new Date().toISOString(),
@@ -1385,9 +1391,12 @@ async function main() {
   const allPassed = schemaValid && profileOk && slugCheck.registered === true && canonical.ok === true && intentContract.ok === true && benchmarkSummary.all_passed;
 
   const report = {
-    schema: 'mkm-defillama-tvl-intel/verification-report/v2',
-    mission: 'Mission 14 (Web3 Native and DeFi) — Track 01 (Miners / Providers)',
+    schema: 'mission-03-institutional-markets/verification-report/v3',
+    mission: 'Mission 03 — Institutional Markets — Track 01 (Miners / Providers)',
+    context: 'Private-asset NAV / institutional reference FX conversion primitive',
+    reference_rate_disclosure: 'ECB daily reference mid-market rate via Frankfurter; published on ECB business days and not an executable bid/ask quote.',
     intent: CONFIG.intent,
+    miner_id: CONFIG.registrationId,
     miner_slug: CONFIG.slug,
     generated_at: new Date().toISOString(),
     runtime: {
@@ -1447,7 +1456,7 @@ async function main() {
   );
   if (schema.forbidden.length > 0) console.log(`       forbidden fields: ${schema.forbidden.join(', ')}`);
   if (schema.errors.length > 0) for (const error of schema.errors) console.log(`       schema error: ${error}`);
-  printCheck(profileOk, 'Mission 14 profile assertions', `${profile.passed}/${profile.checks.length} passed`);
+  printCheck(profileOk, 'Mission 03 Institutional Markets profile assertions', `${profile.passed}/${profile.checks.length} passed`);
   for (const check of profile.checks.filter((c) => !c.ok)) {
     console.log(`       profile failure: ${check.name} | expected=${JSON.stringify(check.expected)} actual=${JSON.stringify(check.actual)}`);
   }

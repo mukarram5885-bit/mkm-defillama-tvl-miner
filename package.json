@@ -2,7 +2,18 @@
   "name": "mkm-defillama-tvl-intel",
   "version": "1.0.0",
   "private": true,
-  "description": "Telegraph Track 01 miner (Mission 14): deterministic DeFiLlama protocol TVL lookup for TVL_LOOKUP_GENERAL.",
+  "description": "Telegraph Track 01 miner for Mission 03 — Institutional Markets: deterministic USD/EUR ECB daily reference FX conversion primitive for private-asset NAV and institutional reference conversion (FX_NOW_EUR).",
+  "keywords": [
+    "telegraph",
+    "miner",
+    "mission-03",
+    "institutional-markets",
+    "fx-now-eur",
+    "usd-eur",
+    "private-asset-nav",
+    "reference-fx",
+    "ecb-reference-rate"
+  ],
   "type": "module",
   "engines": {
     "node": ">=26.7.0"

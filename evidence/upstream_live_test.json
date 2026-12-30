@@ -1,10 +1,13 @@
 {
-  "schema": "mkm-defillama-tvl-intel/upstream-live-test/v2",
-  "mission": "Mission 14 (Web3 Native and DeFi) — Track 01 (Miners / Providers)",
+  "schema": "mission-03-institutional-markets/upstream-live-test/v3",
+  "mission": "Mission 03 — Institutional Markets — Track 01 (Miners / Providers)",
+  "context": "Private-asset NAV / institutional reference FX conversion primitive",
+  "reference_rate_disclosure": "ECB daily reference mid-market rate via Frankfurter; published on ECB business days and not an executable bid/ask quote.",
   "intent": "FX_NOW_EUR",
+  "miner_id": 7657,
   "miner_slug": "mkm-defillama-tvl-intel",
   "miner_yaml_sha256": "0xf21af1ed64ffa406b9d70780692a7b78caca1287b5c324861976a3d1dde69a7c",
-  "generated_at": "2026-12-29T09:56:35.007Z",
+  "generated_at": "2026-12-30T03:30:45.586Z",
   "runtime": {
     "node": "v26.7.0",
     "platform": "win32",
@@ -47,27 +50,27 @@
     "latency_ms": {
       "all_cases": {
         "count": 3,
-        "min_ms": 300.01,
-        "max_ms": 1449.57,
-        "mean_ms": 958.39,
-        "median_ms": 1125.61,
-        "p95_ms": 1449.57
+        "min_ms": 333.29,
+        "max_ms": 1308.65,
+        "mean_ms": 675.2,
+        "median_ms": 383.64,
+        "p95_ms": 1308.65
       },
       "positive_cases": {
         "count": 2,
-        "min_ms": 1125.61,
-        "max_ms": 1449.57,
-        "mean_ms": 1287.59,
-        "median_ms": 1125.61,
-        "p95_ms": 1449.57
+        "min_ms": 383.64,
+        "max_ms": 1308.65,
+        "mean_ms": 846.15,
+        "median_ms": 383.64,
+        "p95_ms": 1308.65
       },
       "negative_cases": {
         "count": 1,
-        "min_ms": 300.01,
-        "max_ms": 300.01,
-        "mean_ms": 300.01,
-        "median_ms": 300.01,
-        "p95_ms": 300.01
+        "min_ms": 333.29,
+        "max_ms": 333.29,
+        "mean_ms": 333.29,
+        "median_ms": 333.29,
+        "p95_ms": 333.29
       }
     }
   },
@@ -80,22 +83,22 @@
         "to": "EUR"
       },
       "url": "https://api.frankfurter.app/latest?from=USD&to=EUR",
-      "started_at": "2026-12-29T09:56:32.127Z",
+      "started_at": "2026-12-30T03:30:43.556Z",
       "expected_http_status": [
         200
       ],
       "http_status": 200,
       "status_text": "",
-      "latency_ms": 1449.572,
-      "raw_body": "{\"amount\":1.0,\"base\":\"USD\",\"date\":\"2026-12-28\",\"rates\":{\"EUR\":0.93659}}",
+      "latency_ms": 1308.651,
+      "raw_body": "{\"amount\":1.0,\"base\":\"USD\",\"date\":\"2026-12-29\",\"rates\":{\"EUR\":0.93791}}",
       "raw_body_truncated": false,
       "response_bytes": 71,
       "content_type": "application/json; charset=utf-8",
-      "upstream_date": "Tue, 29 Dec 2026 09:56:34 GMT",
+      "upstream_date": "Wed, 30 Dec 2026 03:30:45 GMT",
       "ok": true,
       "base": "USD",
-      "date": "2026-12-28",
-      "rate_eur": 0.93659,
+      "date": "2026-12-29",
+      "rate_eur": 0.93791,
       "error": null
     },
     {
@@ -106,22 +109,22 @@
         "to": "EUR"
       },
       "url": "https://api.frankfurter.app/latest?from=USD&to=EUR",
-      "started_at": "2026-12-29T09:56:33.578Z",
+      "started_at": "2026-12-30T03:30:44.866Z",
       "expected_http_status": [
         200
       ],
       "http_status": 200,
       "status_text": "",
-      "latency_ms": 1125.606,
-      "raw_body": "{\"amount\":1.0,\"base\":\"USD\",\"date\":\"2026-12-28\",\"rates\":{\"EUR\":0.93659}}",
+      "latency_ms": 383.644,
+      "raw_body": "{\"amount\":1.0,\"base\":\"USD\",\"date\":\"2026-12-29\",\"rates\":{\"EUR\":0.93791}}",
       "raw_body_truncated": false,
       "response_bytes": 71,
       "content_type": "application/json; charset=utf-8",
-      "upstream_date": "Tue, 29 Dec 2026 09:56:35 GMT",
+      "upstream_date": "Wed, 30 Dec 2026 03:30:46 GMT",
       "ok": true,
       "base": "USD",
-      "date": "2026-12-28",
-      "rate_eur": 0.93659,
+      "date": "2026-12-29",
+      "rate_eur": 0.93791,
       "error": null
     },
     {
@@ -132,18 +135,18 @@
         "to": "ZZZ"
       },
       "url": "https://api.frankfurter.app/latest?from=USD&to=ZZZ",
-      "started_at": "2026-12-29T09:56:34.705Z",
+      "started_at": "2026-12-30T03:30:45.250Z",
       "expected_http_status": [
         404
       ],
       "http_status": 404,
       "status_text": "",
-      "latency_ms": 300.005,
+      "latency_ms": 333.292,
       "raw_body": "{\"message\":\"not found\"}",
       "raw_body_truncated": false,
       "response_bytes": 23,
       "content_type": "application/json; charset=utf-8",
-      "upstream_date": "Tue, 29 Dec 2026 09:56:36 GMT",
+      "upstream_date": "Wed, 30 Dec 2026 03:30:46 GMT",
       "ok": true,
       "base": null,
       "date": null,
