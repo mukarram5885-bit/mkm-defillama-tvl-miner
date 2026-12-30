@@ -8,11 +8,13 @@
  * What it does (Node.js v26.7.0):
  *   1. Parses miner.yaml and validates it against the Telegraph Miner YAML V2
  *      closed-set schema rules from https://anjoman.ai/docs/miners/yaml-config,
- *      including the Anjoman validator's requirement that protocol: generic
- *      declares top-level input_schema and output_schema.
+ *      plus this project's local verifier rule requiring top-level input_schema
+ *      and output_schema when protocol: generic. The local rule is not claimed
+ *      as an independently confirmed mandatory official Anjoman requirement.
  *   2. Asserts the exact Mission 03 profile (identity, operational settings,
  *      endpoint contract, top-level JSON Schemas, intent_mapping, semantics).
- *   3. Confirms the registered miner is Miner ID 7657 on the devnode.
+ *   3. Confirms the registered miner is Miner ID 7657 on the devnode, is
+ *      active, and reports the same YAML hash as the local miner.yaml.
  *   4. Calls isCanonicalIntent("FX_NOW_EUR") on the Sepolia Diamond.
  *   5. Confirms the live intent contract (required input `currency`, scored
  *      output `rate` in EUR per USD).
@@ -22,7 +24,8 @@
  *      This is the ECB daily reference series exposed by Frankfurter, not a
  *      live executable bid/ask quote; the evidence records real measured latencies.
  *   7. Writes evidence/upstream_live_test.json and evidence/verification_report.json.
- *   8. Prints the 0x-prefixed SHA-256 of the raw miner.yaml bytes.
+ *   8. Asserts and prints the required 0x-prefixed SHA-256 of the raw
+ *      miner.yaml bytes.
  *
  * Run: npm run verify   (or: node scripts/verify_miner_yaml.mjs)
  */
@@ -58,6 +61,7 @@ const CONFIG = {
   endpointExternalPath: '/latest',
   query: { from: 'USD', to: 'EUR' },
   negativeQuery: { from: 'USD', to: 'ZZZ' },
+  expectedYamlSha256: '0xf21af1ed64ffa406b9d70780692a7b78caca1287b5c324861976a3d1dde69a7c',
   maxRequestsPerSec: 10,
   // 10 req/s = one request every 100 ms; 110 ms adds a 10% safety margin.
   minRequestIntervalMs: 110,
@@ -147,6 +151,11 @@ const nonEmptyStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const isFiniteNumber = (v) => typeof v === 'number' && Number.isFinite(v);
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const sameSet = (a, b) => sameJson([...a].sort(), [...b].sort());
+const normalizeSha256 = (value) => {
+  if (typeof value !== 'string') return null;
+  const match = /^(?:0x)?([0-9a-f]{64})$/i.exec(value);
+  return match ? match[1].toLowerCase() : null;
+};
 
 // ---------------------------------------------------------------------------
 // V2 schema validation
@@ -269,13 +278,14 @@ function validateMinerV2(root) {
   }
 
   // --- Top-level JSON Schemas ---------------------------------------------
-  // The Anjoman validator requires both blocks when protocol is "generic".
+  // Local verifier rule: require both blocks when protocol is "generic".
+  // This is a project-local stricter rule, not a claimed official Anjoman requirement.
   for (const schemaKey of ['input_schema', 'output_schema']) {
     if (root[schemaKey] !== undefined) validateJsonSchemaObject(root[schemaKey], `$.${schemaKey}`, err);
   }
   if (root.protocol === 'generic') {
-    if (root.input_schema === undefined) err('$', 'input_schema is required when protocol is generic');
-    if (root.output_schema === undefined) err('$', 'output_schema is required when protocol is generic');
+    if (root.input_schema === undefined) err('$', 'local verifier rule: input_schema is required when protocol is generic');
+    if (root.output_schema === undefined) err('$', 'local verifier rule: output_schema is required when protocol is generic');
   }
   if (root.on_chain !== undefined && !isObj(root.on_chain)) err('$.on_chain', 'must be a mapping');
 
@@ -916,7 +926,7 @@ async function fetchWithRetry(url, options = {}, attempts = 3) {
 // Live check: slug is registered to miner 7657 on the devnode
 // ---------------------------------------------------------------------------
 
-async function checkSlugRegistration() {
+async function checkSlugRegistration(expectedYamlSha256) {
   const url = `${CONFIG.devnode}/engine/validator/v1/miners/${CONFIG.slug}`;
   const res = await fetchWithRetry(
     url,
@@ -931,20 +941,36 @@ async function checkSlugRegistration() {
     // Keep raw text for the evidence record.
   }
   const miner = body?.miner ?? null;
+  const rawRegistrationId = miner?.RegistrationID;
+  const observedRegistrationId = Number.isInteger(rawRegistrationId)
+    ? rawRegistrationId
+    : typeof rawRegistrationId === 'string' && /^[0-9]+$/.test(rawRegistrationId)
+      ? Number(rawRegistrationId)
+      : null;
+  const rawMinerAddress = miner?.MinerAddress;
+  const observedMinerAddress = typeof rawMinerAddress === 'string' ? rawMinerAddress : null;
+  const rawObservedYamlHash = miner?.YamlHash ?? null;
+  const observedLiveYamlHash = normalizeSha256(rawObservedYamlHash);
   const observed = miner
     ? {
-        registration_id: Number(miner.RegistrationID),
+        registration_id: observedRegistrationId,
         slug: miner.Slug ?? null,
-        miner_address: miner.MinerAddress ?? null,
+        miner_address: observedMinerAddress,
         activation_status: miner.ActivationStatus ?? null,
-        yaml_hash: miner.YamlHash ?? null,
+        yaml_hash: rawObservedYamlHash,
       }
     : null;
+  const expectedLiveYamlHash = normalizeSha256(expectedYamlSha256);
   const registered = res.status === 200
     && observed !== null
     && observed.registration_id === CONFIG.registrationId
     && observed.slug === CONFIG.slug
-    && String(observed.miner_address ?? '').toLowerCase() === CONFIG.minerAddress.toLowerCase();
+    && observed.miner_address !== null
+    && observed.miner_address.toLowerCase() === CONFIG.minerAddress.toLowerCase()
+    && observed.activation_status === 'active'
+    && expectedLiveYamlHash !== null
+    && observedLiveYamlHash !== null
+    && observedLiveYamlHash === expectedLiveYamlHash;
   return {
     url,
     method: 'GET',
@@ -955,6 +981,8 @@ async function checkSlugRegistration() {
       registration_id: CONFIG.registrationId,
       slug: CONFIG.slug,
       miner_address: CONFIG.minerAddress,
+      activation_status: 'active',
+      yaml_hash: expectedLiveYamlHash === null ? null : `0x${expectedLiveYamlHash}`,
     },
     observed,
     registered,
@@ -964,9 +992,9 @@ async function checkSlugRegistration() {
   };
 }
 
-async function checkSlugRegistrationSafe() {
+async function checkSlugRegistrationSafe(expectedYamlSha256) {
   try {
-    return await checkSlugRegistration();
+    return await checkSlugRegistration(expectedYamlSha256);
   } catch (error) {
     return {
       url: `${CONFIG.devnode}/engine/validator/v1/miners/${CONFIG.slug}`,
@@ -1314,6 +1342,11 @@ async function main() {
   const rawBytes = await readFile(MINER_YAML_PATH);
   const rawText = rawBytes.toString('utf8');
   const sha256 = `0x${createHash('sha256').update(rawBytes).digest('hex')}`;
+  const normalizedLocalSha256 = normalizeSha256(sha256);
+  const normalizedExpectedSha256 = normalizeSha256(CONFIG.expectedYamlSha256);
+  const hashMatchesExpected = normalizedLocalSha256 !== null
+    && normalizedExpectedSha256 !== null
+    && normalizedLocalSha256 === normalizedExpectedSha256;
 
   const doc = parseDocument(rawText, { uniqueKeys: true, prettyErrors: true });
   const yamlErrors = doc.errors.map((error) => error.message);
@@ -1338,7 +1371,7 @@ async function main() {
 
   // 2. Live network checks (slug, canonical intent, intent contract)
   const [slugCheck, canonical, intentContract] = await Promise.all([
-    checkSlugRegistrationSafe(),
+    checkSlugRegistrationSafe(sha256),
     checkCanonicalIntentSafe(),
     checkIntentContractSafe(),
   ]);
@@ -1388,7 +1421,7 @@ async function main() {
   await writeFile(UPSTREAM_EVIDENCE_PATH, `${JSON.stringify(upstreamEvidence, null, 2)}\n`, 'utf8');
 
   // 5. Evidence: consolidated verification report
-  const allPassed = schemaValid && profileOk && slugCheck.registered === true && canonical.ok === true && intentContract.ok === true && benchmarkSummary.all_passed;
+  const allPassed = schemaValid && profileOk && hashMatchesExpected && slugCheck.registered === true && canonical.ok === true && intentContract.ok === true && benchmarkSummary.all_passed;
 
   const report = {
     schema: 'mission-03-institutional-markets/verification-report/v3',
@@ -1409,11 +1442,13 @@ async function main() {
       bytes: rawBytes.length,
       newline_style: rawText.includes('\r\n') ? 'CRLF' : 'LF',
       sha256,
+      expected_sha256: CONFIG.expectedYamlSha256,
+      sha256_matches_expected: hashMatchesExpected,
       sha256_algorithm: 'SHA-256',
       sha256_prefixed_with_0x: sha256.startsWith('0x'),
     },
     schema_validation: {
-      profile: 'Telegraph Miner YAML V2 closed-set schema, per https://anjoman.ai/docs/miners/yaml-config (updated 2026-12-08), plus the Anjoman UI validator requirement that protocol: generic declares top-level input_schema and output_schema',
+      profile: 'Telegraph Miner YAML V2 closed-set schema, per https://anjoman.ai/docs/miners/yaml-config (updated 2026-12-08), plus the local project verifier rule requiring top-level input_schema and output_schema for protocol: generic (not presented as an independently confirmed mandatory official Anjoman requirement)',
       yaml_parse_ok: yamlErrors.length === 0,
       yaml_errors: yamlErrors,
       valid: schemaValid,
@@ -1421,8 +1456,8 @@ async function main() {
       forbidden_fields: schema.forbidden,
       errors: schema.errors,
       warnings: schema.warnings,
-      generic_schema_requirement: {
-        rule: 'protocol: generic requires top-level input_schema and output_schema (Anjoman UI validator)',
+      local_generic_schema_rule: {
+        rule: 'local verifier rule: protocol: generic requires top-level input_schema and output_schema (not claimed as an official Anjoman requirement)',
         enforced: true,
         protocol: root?.protocol ?? null,
         applies: root?.protocol === 'generic',
@@ -1447,8 +1482,8 @@ async function main() {
   console.log('\n=== Verification summary ===');
   printCheck(yamlErrors.length === 0, 'miner.yaml parses as YAML', yamlErrors.length ? yamlErrors.join('; ') : 'no YAML errors');
   const genericSchemasDetail = root?.protocol === 'generic'
-    ? `protocol: generic -> input_schema ${root?.input_schema !== undefined ? 'present' : 'MISSING'}, output_schema ${root?.output_schema !== undefined ? 'present' : 'MISSING'}`
-    : `protocol: ${root?.protocol ?? 'unset'} (generic schema requirement n/a)`;
+    ? `local verifier rule: protocol: generic -> input_schema ${root?.input_schema !== undefined ? 'present' : 'MISSING'}, output_schema ${root?.output_schema !== undefined ? 'present' : 'MISSING'}`
+    : `protocol: ${root?.protocol ?? 'unset'} (local generic schema rule n/a)`;
   printCheck(
     schemaValid,
     'miner.yaml conforms to Telegraph Miner YAML V2 closed sets',
@@ -1460,12 +1495,14 @@ async function main() {
   for (const check of profile.checks.filter((c) => !c.ok)) {
     console.log(`       profile failure: ${check.name} | expected=${JSON.stringify(check.expected)} actual=${JSON.stringify(check.actual)}`);
   }
+  const observedLiveYamlHash = normalizeSha256(slugCheck.observed?.yaml_hash);
+  const observedLiveYamlHashDisplay = observedLiveYamlHash === null ? 'invalid' : `0x${observedLiveYamlHash}`;
   printCheck(
     slugCheck.registered === true,
-    `slug "${CONFIG.slug}" is registered to miner ${CONFIG.registrationId}`,
+    `slug "${CONFIG.slug}" is active and registered to miner ${CONFIG.registrationId} with matching YAML hash`,
     slugCheck.registered
-      ? `HTTP ${slugCheck.http_status}, miner ${slugCheck.observed?.registration_id} (${slugCheck.observed?.miner_address}), status ${slugCheck.observed?.activation_status}, live yaml hash 0x${slugCheck.observed?.yaml_hash}`
-      : slugCheck.error ?? `HTTP ${slugCheck.http_status} ${JSON.stringify(slugCheck.observed ?? slugCheck.body)}`,
+      ? `HTTP ${slugCheck.http_status}, miner ${slugCheck.observed?.registration_id} (${slugCheck.observed?.miner_address}), status ${slugCheck.observed?.activation_status}, live yaml hash ${observedLiveYamlHashDisplay}`
+      : slugCheck.error ?? `HTTP ${slugCheck.http_status}, live yaml hash ${observedLiveYamlHashDisplay} ${JSON.stringify(slugCheck.observed ?? slugCheck.body)}`,
   );
   printCheck(
     canonical.ok === true,
@@ -1485,6 +1522,11 @@ async function main() {
     benchmarkSummary.all_passed,
     'upstream live benchmark (2 USD->EUR + 1 negative control)',
     `${benchmarkSummary.passed}/${benchmarkSummary.total} cases passed; latency mean ${benchmarkSummary.latency_ms.all_cases.mean_ms} ms, median ${benchmarkSummary.latency_ms.all_cases.median_ms} ms, p95 ${benchmarkSummary.latency_ms.all_cases.p95_ms} ms, max ${benchmarkSummary.latency_ms.all_cases.max_ms} ms`,
+  );
+  printCheck(
+    hashMatchesExpected,
+    'miner.yaml raw-byte SHA-256 matches expected',
+    `${sha256} (${rawBytes.length} bytes)`,
   );
 
   console.log(`\nminer.yaml SHA-256: ${sha256}`);
